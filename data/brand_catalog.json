@@ -1,10 +1,10 @@
 {
-"vivalavida":{"brandName":"비바라비다","total":442,"snapshotDays":118,"updatedAt":"2026-11-30","items":[
+"vivalavida":{"brandName":"비바라비다","total":442,"snapshotDays":118,"updatedAt":"2026-12-01","items":[
   {"id":"7443151","name":"Skewer 헨리넥 롱 슬리브 티셔츠","price":39900,"normalPrice":61900,"discount":36,"reviews":2,"reviewScore":5,"soldOut":false,"gender":"공용"},
   {"id":"7630743","name":"[기모선택] Dasher 헤비테리 후드","price":44900,"normalPrice":86900,"discount":48,"reviews":0,"reviewScore":null,"soldOut":false,"gender":"공용"},
   {"id":"7388978","name":"Wildness 헨리넥 롱 슬리브 티셔츠","price":45900,"normalPrice":61900,"discount":26,"reviews":14,"reviewScore":4.9,"soldOut":false,"gender":"공용"},
   {"id":"7437501","name":"Spiky 투톤 레이어드 롱 슬리브 티셔츠","price":37900,"normalPrice":65900,"discount":42,"reviews":4,"reviewScore":4.5,"soldOut":false,"gender":"공용"},
-  {"id":"7377722","name":"하프 버튼 플리스 풀오버","price":29900,"normalPrice":96900,"discount":69,"reviews":13,"reviewScore":4.5,"soldOut":false,"gender":"공용"},
+  {"id":"7377722","name":"하프 버튼 플리스 풀오버","price":29900,"normalPrice":96900,"discount":69,"reviews":14,"reviewScore":4.5,"soldOut":false,"gender":"공용"},
   {"id":"7426592","name":"Whisk 우먼 롱 슬리브 티셔츠","price":18400,"normalPrice":46900,"discount":61,"reviews":4,"reviewScore":4.8,"soldOut":false,"gender":"여성"},
   {"id":"7388981","name":"Spiral 배색 트리밍 롱 슬리브 티셔츠","price":54900,"normalPrice":73900,"discount":26,"reviews":12,"reviewScore":4.6,"soldOut":false,"gender":"공용","rankedDays":1},
   {"id":"7772584","name":"Emblem 자카드 비니","price":18700,"normalPrice":24900,"discount":25,"reviews":1,"reviewScore":5,"soldOut":false,"gender":"공용"},
@@ -30,7 +30,7 @@
   {"id":"7107060","name":"[기모선택] Sunburst 헤비테리 후드","price":44900,"normalPrice":93900,"discount":52,"reviews":28,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":1},
   {"id":"7388980","name":"투톤 레이어드 롱 슬리브 티셔츠","price":36900,"normalPrice":49900,"discount":26,"reviews":2,"reviewScore":5,"soldOut":false,"gender":"공용"},
   {"id":"7107045","name":"[기모선택] Penta 헤비테리 후드","price":34900,"normalPrice":93900,"discount":63,"reviews":37,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":12},
-  {"id":"5352832","name":"[기모선택] My Youth 헤비테리 후드","price":40900,"normalPrice":74900,"discount":45,"reviews":1022,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":53,"bestRank":100},
+  {"id":"5352832","name":"[기모선택] My Youth 헤비테리 후드","price":40900,"normalPrice":74900,"discount":45,"reviews":1023,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":53,"bestRank":100},
   {"id":"7801229","name":"Motto 컬러 블록 롱 슬리브 티셔츠","price":29900,"normalPrice":60900,"discount":51,"reviews":0,"reviewScore":null,"soldOut":false,"gender":"공용"},
   {"id":"5543992","name":"[기모선택] My Youth 헤비테리 맨투맨","price":37550,"normalPrice":79900,"discount":53,"reviews":327,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":24},
   {"id":"5561924","name":"[기모선택] Come Over 헤비테리 맨투맨","price":36750,"normalPrice":79900,"discount":54,"reviews":17,"reviewScore":4.9,"soldOut":false,"gender":"공용"},
@@ -71,7 +71,7 @@
   {"id":"5968876","name":"[기모선택] Flash 헤비테리 후드 집업","price":52900,"normalPrice":96900,"discount":45,"reviews":37,"reviewScore":4.8,"soldOut":false,"gender":"공용"},
   {"id":"7124767","name":"[기모선택] Swift 헤비테리 후드 집업","price":48450,"normalPrice":96900,"discount":50,"reviews":79,"reviewScore":4.8,"soldOut":false,"gender":"여성","rankedDays":9,"bestRank":80},
   {"id":"5855820","name":"[기모선택] Scheme 헤비테리 후드 집업","price":42900,"normalPrice":96900,"discount":56,"reviews":110,"reviewScore":4.8,"soldOut":false,"gender":"공용","bestRank":27,"rankedDays":2},
-  {"id":"5190514","name":"Marker 나일론 스트링 카고 와이드 팬츠","price":31700,"normalPrice":52900,"discount":40,"reviews":385,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":3},
+  {"id":"5190514","name":"Marker 나일론 스트링 카고 와이드 팬츠","price":31700,"normalPrice":52900,"discount":40,"reviews":387,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":3},
   {"id":"5853639","name":"[기모선택] Otherz 헤비테리 후드 집업","price":52900,"normalPrice":96900,"discount":45,"reviews":61,"reviewScore":4.9,"soldOut":false,"gender":"공용","rankedDays":1},
   {"id":"7120158","name":"[기모선택] Cockle 헤비테리 맨투맨","price":41540,"normalPrice":79900,"discount":48,"reviews":6,"reviewScore":5,"soldOut":false,"gender":"공용"},
   {"id":"7382603","name":"다이아 라이트 패딩 자켓","price":50900,"normalPrice":154900,"discount":67,"reviews":1,"reviewScore":5,"soldOut":false,"gender":"공용"},
