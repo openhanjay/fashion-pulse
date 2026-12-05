@@ -1,5 +1,5 @@
 {
-"vivalavida":{"brandName":"비바라비다","total":442,"snapshotDays":122,"updatedAt":"2026-12-04","items":[
+"vivalavida":{"brandName":"비바라비다","total":442,"snapshotDays":122,"updatedAt":"2026-12-05","items":[
   {"id":"7377722","name":"하프 버튼 플리스 풀오버","price":72900,"normalPrice":96900,"discount":25,"reviews":20,"reviewScore":4.5,"soldOut":false,"gender":"공용"},
   {"id":"7613427","name":"[기모선택] IZNot 헤비테리 후드","price":59900,"normalPrice":86900,"discount":31,"reviews":0,"reviewScore":null,"soldOut":false,"gender":"공용"},
   {"id":"7772584","name":"Emblem 자카드 비니","price":18900,"normalPrice":24900,"discount":24,"reviews":2,"reviewScore":4.5,"soldOut":false,"gender":"공용","rankedDays":1},
@@ -18,7 +18,7 @@
   {"id":"7862466","name":"[기모선택] Sand 헤비테리 후드","price":59900,"normalPrice":86900,"discount":31,"reviews":0,"reviewScore":null,"soldOut":false,"gender":"공용"},
   {"id":"7601515","name":"Lag 피그먼트 헤비테리 후드 티셔츠","price":67430,"normalPrice":89900,"discount":25,"reviews":0,"reviewScore":null,"soldOut":false,"gender":"공용"},
   {"id":"7388981","name":"Spiral 배색 트리밍 롱 슬리브 티셔츠","price":54900,"normalPrice":73900,"discount":26,"reviews":12,"reviewScore":4.6,"soldOut":false,"gender":"공용","rankedDays":1},
-  {"id":"5543992","name":"[기모선택] My Youth 헤비테리 맨투맨","price":49900,"normalPrice":79900,"discount":38,"reviews":348,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":26},
+  {"id":"5543992","name":"[기모선택] My Youth 헤비테리 맨투맨","price":49900,"normalPrice":79900,"discount":38,"reviews":349,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":26},
   {"id":"5352832","name":"[기모선택] My Youth 헤비테리 후드","price":54680,"normalPrice":74900,"discount":27,"reviews":1039,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":54,"bestRank":100},
   {"id":"5395574","name":"044 레글런 롱 슬리브 티셔츠","price":31430,"normalPrice":44900,"discount":30,"reviews":434,"reviewScore":4.7,"soldOut":false,"gender":"공용","rankedDays":36,"bestRank":78},
   {"id":"5353408","name":"Gleam 헤비테리 후드","price":51650,"normalPrice":93900,"discount":45,"reviews":115,"reviewScore":4.8,"soldOut":false,"gender":"공용","rankedDays":1},
