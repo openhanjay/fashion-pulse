@@ -51,6 +51,7 @@ function Sparkles({size=16,color="currentColor"}){return (<svg width={size} heig
 function Camera({size=16,color="currentColor"}){return (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>);}
 function ShoppingBag({size=16,color="currentColor"}){return (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>);}
 function Tag({size=16,color="currentColor"}){return (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 12.6L12 21.2 2.8 12 2 3l9-.8 8.6 9.4a2 2 0 0 1 0 1z"/><circle cx="7.5" cy="7.5" r="1.1" fill={color} stroke="none"/></svg>);}
+function Heart({size=16,color="currentColor",fill="none"}){return (<svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 8.6a5 5 0 0 0-8.8-3.2A5 5 0 0 0 3.2 8.6c0 4.3 5.6 7.9 8.8 10.6 3.2-2.7 8.8-6.3 8.8-10.6z"/></svg>);}
 function CalendarIcon({size=16,color="currentColor"}){return (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="3" y1="10" x2="21" y2="10"/></svg>);}
 
 /* ---------------------------- 유틸: 시드 난수 ---------------------------- */
@@ -119,6 +120,47 @@ function formatDateKey(d) {
 function parseDateKey(key) {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
+}
+
+/*
+ * 좋아요 수는 화면 여러 곳에서 같은 값을 쓴다(랭킹 카드, 품목 상품 목록, 자사 좋아요).
+ * 카드마다 각자 받아오면 150번 같은 파일을 요청하고, 카드마다 구독을 걸면 리스너가
+ * 150개 생긴다. 모듈 한 곳에 한 번만 받아두고, 다 받으면 앱을 한 번 다시 그린다.
+ * 그 다음부터 카드는 그냥 읽기만 한다.
+ */
+const LIKES = { at: null, map: {} };
+
+function useLikesOnce() {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (LIKES.at) return;
+    fetch(`data/likes_latest.json?t=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !d.counts) return;
+        LIKES.at = d.date || "";
+        LIKES.map = d.counts;
+        bump((n) => n + 1);
+      })
+      .catch(() => {});
+  }, []);
+}
+
+const likesOf = (id) => {
+  const v = LIKES.map[String(id)];
+  return typeof v === "number" ? v : null;
+};
+
+/* 상품 번호가 들어오는 길이 세 가지다. 디자인 트렌드는 likeId로 직접 넘기고,
+   자사 좋아요는 id를 갖고 있고, 랭킹 스냅샷은 주소에만 번호가 있다. */
+const goodsIdOf = (item) =>
+  item.likeId || item.id || (String(item.url || "").match(/products\/(\d+)/) || [])[1] || null;
+
+/* 23,477 -> "2.3만". 카드가 좁아서 다섯 자리를 그대로 적으면 가격을 밀어낸다. */
+function likeText(n) {
+  if (typeof n !== "number") return null;
+  if (n >= 10000) return (Math.round(n / 1000) / 10) + "만";
+  return n.toLocaleString();
 }
 
 /* 브랜드 관심 목록 등 새로고침해도 유지하고 싶은 값을 localStorage에 저장/복원한다. */
@@ -2190,6 +2232,14 @@ function ProductCard({ item, iconSeed }) {
           <p className="text-[12px] font-bold tabular-nums" style={{ color: C.ink }}>
             {typeof item.price === "number" ? item.price.toLocaleString() + "원" : "가격 없음"}
           </p>
+          {/* 좋아요는 "사고 싶은데 아직 안 산" 사람까지 세서 랭킹보다 먼저 움직인다.
+              아직 안 받아온 상품은 자리를 비운다 - 0으로 적으면 "아무도 안 눌렀다"가 된다. */}
+          {likesOf(goodsIdOf(item)) !== null && (
+            <span className="flex items-center gap-0.5 text-[11px] font-semibold tabular-nums ml-auto shrink-0"
+              style={{ color: C.mute }} title={`좋아요 ${likesOf(goodsIdOf(item)).toLocaleString()}개`}>
+              <Heart size={10} color={C.signal} fill={C.signal} />{likeText(likesOf(goodsIdOf(item)))}
+            </span>
+          )}
         </div>
         {item.sub && (
           <p className="text-[10px] tabular-nums leading-snug mt-1 pt-1 truncate" title={item.subFull || item.sub}
@@ -3603,13 +3653,14 @@ function InstagramMonitoringPanel() {
   );
 }
 
-const NAV_ITEMS = [{ key: "musinsa", label: "무신사", icon: Tag }, { key: "cm29", label: "29CM", icon: ShoppingBag }, { key: "instagram", label: "인스타그램", icon: Camera }, { key: "brand", label: "브랜드 진단", icon: Sparkles }, { key: "design", label: "디자인 트렌드", icon: TrendingUp }];
+const NAV_ITEMS = [{ key: "musinsa", label: "무신사", icon: Tag }, { key: "cm29", label: "29CM", icon: ShoppingBag }, { key: "instagram", label: "인스타그램", icon: Camera }, { key: "brand", label: "브랜드 진단", icon: Sparkles }, { key: "design", label: "디자인 트렌드", icon: TrendingUp }, { key: "likes", label: "자사 좋아요", icon: Heart }];
 const PAGE_META = {
   musinsa: { title: "무신사", subtitle: "실시간 랭킹 트렌드 & 키워드 검색량" },
   cm29: { title: "29CM", subtitle: "실시간 랭킹 트렌드 & 키워드 검색량" },
   instagram: { title: "인스타그램", subtitle: "경쟁사 브랜드 마케팅 모니터링" },
   brand: { title: "브랜드 진단", subtitle: "자사 상품 전체 vs 무신사 랭킹 상위권" },
   design: { title: "디자인 트렌드", subtitle: "품목별 아트웍 유무와 가격대 · 다음 시즌 기획 참고용" },
+  likes: { title: "자사 좋아요", subtitle: "비바라비다 상품별 좋아요와 하루 증가" },
 };
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -4298,6 +4349,7 @@ function ItemListModal({ open, onClose, cat, groupKey, groupLabel, kind, period,
               <ProductCard key={r.i} iconSeed={Number(r.i) || i}
                 item={{
                   rank: i + 1,
+                  likeId: r.i,
                   url: `https://www.musinsa.com/products/${r.i}`,
                   image: thumbUrl(r.i, r.g),
                   brand: r.b, name: r.n, price: r.p, discountRatio: r.d,
@@ -5137,7 +5189,196 @@ function Sidebar({ active, onChange, activeCategoryInsight }) {
   );
 }
 
-const VIEW_KEYS = ["musinsa", "cm29", "instagram", "brand", "design"];
+
+/* ─────────────────────────────────────────────────────────────────────────
+   자사 좋아요: 비바라비다 상품별 좋아요와 하루에 몇 개씩 붙는지.
+
+   좋아요는 랭킹보다 먼저 움직인다. 랭킹은 팔려야 올라가지만 좋아요는 "사고는 싶은데
+   아직 안 산" 사람까지 센다. 대신 누적값이라 그 자체로는 나이 순이다 - 2년 전에 올린
+   옷이 2만 개, 지난주에 올린 옷이 60개면 그건 반응이 아니라 업로드 날짜다.
+   그래서 누적과 "하루 증가"를 나란히 두고, 기본 정렬은 증가 쪽으로 둔다.
+   ───────────────────────────────────────────────────────────────────────── */
+const LIKE_SORTS = [
+  { key: "gain", label: "하루 증가 많은 순" },
+  { key: "likes", label: "좋아요 많은 순" },
+  { key: "new", label: "좋아요 적은 순" },
+];
+
+/* 전체 합계 추이. 개별 상품보다 "우리 전체가 늘고 있나"를 먼저 보게 된다. */
+function LikeTotals({ totals }) {
+  if (!totals || totals.length < 2) return null;
+  const vals = totals.map((t) => t.c);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const span = Math.max(1, max - min);
+  const first = totals[0], last = totals[totals.length - 1];
+  const diff = last.c - first.c;
+  return (
+    <div className="rounded-2xl p-5" style={{ background: C.white, border: `1px solid ${C.line}` }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <p className="text-xs font-bold tracking-wider" style={{ color: C.mute }}>전체 좋아요 합계</p>
+        <p className="text-[12px] tabular-nums" style={{ color: C.mute }}>
+          {first.d} {first.c.toLocaleString()}개 → {last.d} <b style={{ color: C.ink }}>{last.c.toLocaleString()}개</b>
+          <span className="ml-1 font-bold" style={{ color: diff >= 0 ? "#1E8E5A" : C.signal }}>
+            {diff >= 0 ? "+" : ""}{diff.toLocaleString()}
+          </span>
+        </p>
+      </div>
+      {/* 합계는 바닥이 0이 아니라 수만에서 시작한다. 0부터 그리면 막대가 다 똑같아
+          보여서 변화가 안 보인다. 최솟값을 바닥으로 깔고 그 위의 변화만 그린다. */}
+      <div className="flex items-end gap-[2px]" style={{ height: 48 }}>
+        {totals.map((t, i) => (
+          <div key={t.d} className="flex-1 rounded-t" title={`${t.d} · ${t.c.toLocaleString()}개 (상품 ${t.n}개)`}
+            style={{ height: Math.max(3, ((t.c - min) / span) * 100) + "%", background: C.indigo, opacity: 0.4 + (i / totals.length) * 0.6 }} />
+        ))}
+      </div>
+      <p className="text-[10px] mt-2" style={{ color: C.mute }}>
+        막대 바닥은 0이 아니라 이 기간 최솟값({min.toLocaleString()}개)입니다 — 변화를 보려고 그렇게 그립니다.
+      </p>
+    </div>
+  );
+}
+
+function BrandLikesPanel() {
+  const [data, setData] = useState(undefined);
+  // #/likes/상의?sort=likes
+  const [cat1, setCat1] = useRouteSeg(1, "");
+  const [sort, setSort] = useRouteQuery("sort", "gain", LIKE_SORTS.map((x) => x.key));
+  const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    fetch(`data/brand_likes.json?t=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setData)
+      .catch(() => setData(null));
+  }, []);
+
+  if (data === undefined) {
+    return <div className="rounded-2xl p-8 text-center text-sm font-medium" style={{ background: C.white, border: `1px solid ${C.line}`, color: C.mute }}>불러오는 중...</div>;
+  }
+  if (!data) {
+    return (
+      <div className="rounded-2xl p-8 text-center text-sm font-medium" style={{ background: C.white, border: `1px solid ${C.line}`, color: C.mute }}>
+        아직 좋아요 데이터가 없어요. <code>node scrape_likes.js</code> 다음 <code>node build_brand_likes.js</code>를 실행해주세요.
+      </div>
+    );
+  }
+
+  const card = { background: C.white, border: `1px solid ${C.line}` };
+  const pill = (on) => ({
+    background: on ? C.ink : C.white, color: on ? C.white : C.mute,
+    border: `1px solid ${on ? C.ink : C.line}`,
+  });
+
+  const groups = [];
+  for (const it of data.items) { const g = it.c1 || "기타"; if (!groups.includes(g)) groups.push(g); }
+  const picked = data.items.filter((it) => !cat1 || (it.c1 || "기타") === cat1);
+
+  // 증가를 아직 못 구한 상품(수집 하루째, 중간에 빠진 상품)은 맨 뒤로 보낸다.
+  // 0으로 쳐서 섞으면 "증가가 0인 상품"과 구별이 안 된다.
+  const key = (it) => (sort === "likes" ? -it.likes : sort === "new" ? it.likes : (it.gain === null ? Infinity : -it.gain));
+  const sorted = [...picked].sort((a, b) => key(a) - key(b));
+  const shown = more ? sorted : sorted.slice(0, 48);
+
+  const sum = (f) => picked.reduce((a, b) => a + (f(b) || 0), 0);
+  const gainable = picked.filter((it) => it.gain !== null);
+  const stat = [
+    ["상품", picked.length.toLocaleString() + "개"],
+    ["좋아요 합계", sum((x) => x.likes).toLocaleString() + "개"],
+    ["하루 증가 합계", gainable.length ? "+" + Math.round(sum((x) => x.gain)).toLocaleString() + "개" : "–"],
+    ["수집", data.days + "일 (" + data.from + " ~ " + data.to + ")"],
+  ];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="rounded-2xl p-5" style={{ background: C.indigoSoft, border: `1px solid ${C.indigo}33` }}>
+        <div className="flex items-center gap-2 mb-1">
+          <Heart size={16} color={C.indigo} fill={C.indigo} />
+          <h2 className="text-base font-bold" style={{ color: C.ink }}>{data.brandName} 좋아요</h2>
+          <span className="text-[11px]" style={{ color: C.mute }}>{data.to} 기준</span>
+        </div>
+        <p className="text-[13px] leading-relaxed" style={{ color: C.ink }}>
+          좋아요는 <b>랭킹보다 먼저 움직입니다</b> — 랭킹은 팔려야 올라가지만 좋아요는
+          "사고는 싶은데 아직 안 산" 사람까지 세니까요.
+          <br />
+          다만 좋아요 <b>누적값은 올린 날짜 순</b>에 가깝습니다. 2년 전 올린 옷이 2만 개,
+          지난주 올린 옷이 60개인 건 반응 차이가 아니라 나이 차이예요.
+          그래서 <b>하루에 몇 개씩 붙는지</b>를 같이 보고, 그쪽을 기본 정렬로 둡니다.
+        </p>
+      </div>
+
+      <div className="rounded-2xl p-5 flex flex-wrap gap-x-10 gap-y-3" style={card}>
+        {stat.map(([t, v]) => (
+          <div key={t}>
+            <p className="text-[11px] font-semibold" style={{ color: C.mute }}>{t}</p>
+            <p className="text-base font-extrabold tabular-nums" style={{ color: C.ink }}>{v}</p>
+          </div>
+        ))}
+      </div>
+
+      {data.days < 2 && (
+        <div className="rounded-2xl p-4 text-[12px]" style={{ background: "#FEF3C7", border: "1px solid #F59E0B55", color: C.ink }}>
+          <b>하루 증가는 내일부터 보입니다.</b> 좋아요는 지금 몇 개인지만 알 수 있고 지난 기록은
+          남의 서버에 없어서, 날마다 찍어 쌓는 것 말고는 방법이 없습니다. 오늘이 첫 날이에요
+          ({data.to} 수집). 지금은 누적 좋아요 순위만 보실 수 있습니다.
+        </div>
+      )}
+
+      <div className="rounded-2xl p-4 flex flex-col gap-3" style={card}>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] font-bold shrink-0" style={{ color: C.mute, width: 40 }}>대분류</span>
+          {[["", "전체"], ...groups.map((g) => [g, g])].map(([k, t]) => (
+            <button key={k || "all"} onClick={() => setCat1(k)} className="px-3 py-1.5 rounded-full text-xs font-bold transition" style={pill(cat1 === k)}>{t}</button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] font-bold shrink-0" style={{ color: C.mute, width: 40 }}>정렬</span>
+          {LIKE_SORTS.map((x) => (
+            <button key={x.key} onClick={() => setSort(x.key)} className="px-3 py-1.5 rounded-full text-xs font-bold transition" style={pill(sort === x.key)}>{x.label}</button>
+          ))}
+        </div>
+      </div>
+
+      <LikeTotals totals={data.totals} />
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+        {shown.map((it, i) => (
+          <ProductCard key={it.id} iconSeed={Number(it.id) || i}
+            item={{
+              rank: i + 1,
+              likeId: it.id,
+              url: `https://www.musinsa.com/products/${it.id}`,
+              image: thumbUrl(it.id, it.g),
+              brand: [it.c2 || it.c1, it.so ? "품절" : null].filter(Boolean).join(" · "),
+              name: it.n, price: it.p, discountRatio: it.dc,
+              chip: it.gain === null
+                ? (it.so ? { text: "품절", bg: C.paper, fg: C.mute } : null)
+                : it.gain > 0 ? { text: "+" + it.gain + "/일", bg: "#DCFCE7", fg: "#1E8E5A" }
+                  : it.gain < 0 ? { text: it.gain + "/일", bg: "#FEE2E2", fg: C.signal }
+                    : { text: "0/일", bg: C.paper, fg: C.mute },
+              sub: it.gain === null
+                ? `리뷰 ${it.rv}개 · 증가는 내일부터`
+                : `최근 ${data.gainWindow}일 하루 ${it.gain > 0 ? "+" : ""}${it.gain}개 · 리뷰 ${it.rv}개`,
+            }} />
+        ))}
+      </div>
+
+      {sorted.length > shown.length && (
+        <button onClick={() => setMore(true)} className="rounded-2xl py-3 text-[13px] font-bold transition"
+          style={{ background: C.white, border: `1px solid ${C.line}`, color: C.ink }}>
+          나머지 {sorted.length - shown.length}개 상품 더 보기
+        </button>
+      )}
+
+      <p className="text-[11px]" style={{ color: C.mute }}>
+        하루 증가는 최근 {data.gainWindow}일의 처음과 끝을 그 사이 날수로 나눈 값입니다 —
+        수집이 하루 빠져도 하루치로 환산됩니다. 좋아요가 줄어든 상품은 깎지 않고 음수 그대로 적습니다.
+        카드의 하트 숫자는 지금까지 쌓인 누적 좋아요예요.
+      </p>
+    </div>
+  );
+}
+
+const VIEW_KEYS = ["musinsa", "cm29", "instagram", "brand", "design", "likes"];
 
 function FashionMarketerDashboard() {
   const [selectedDate, setSelectedDate] = useState(new Date(2026, 6, 20));
@@ -5325,6 +5566,7 @@ function FashionMarketerDashboard() {
 
   const meta = PAGE_META[view];
   useEffect(() => { document.title = `${meta.title} · FASHION PULSE`; }, [view]);
+  useLikesOnce();
 
   return (
     <div className="min-h-screen w-full flex" style={{ background: C.paper }}>
@@ -5389,6 +5631,7 @@ function FashionMarketerDashboard() {
           {view === "instagram" && <InstagramMonitoringPanel />}
           {view === "brand" && <BrandDiagnosisPanel />}
           {view === "design" && <DesignTrendPanel />}
+          {view === "likes" && <BrandLikesPanel />}
         </main>
         <footer className="text-center text-[11px] py-4" style={{ color: C.mute }}>ⓘ 무신사 랭킹은 {musinsaDataSource === "live" ? `${panelDateLabel} ${musinsaSelectedTime} 수집분(실시간 데이터)` : "수집 파일을 찾지 못해 표시 중인 샘플(목업) 데이터"}입니다. 인스타그램은 실제 수집 데이터(좋아요·댓글·조회수 포함)이고, 29CM 및 키워드 지표는 목업(더미) 데이터입니다.</footer>
       </div>

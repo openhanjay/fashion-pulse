@@ -97,6 +97,17 @@ jobs:
         if: steps.guard.outputs.skip != 'true'
         run: node scrape_brand_catalog.js
 
+      # 좋아요는 "사고는 싶은데 아직 안 산" 사람까지 세서 랭킹보다 먼저 움직인다.
+      # 지난 기록은 남의 서버에 없으니 날마다 찍어 쌓는 수밖에 없다.
+      # 하루에 여러 번 돌아도 그날 파일 한 장을 덮어쓰므로 마지막 값이 남는다.
+      - name: Collect likes
+        if: steps.guard.outputs.skip != 'true'
+        run: node scrape_likes.js
+
+      - name: Build brand likes
+        if: steps.guard.outputs.skip != 'true'
+        run: node build_brand_likes.js
+
       # 상품명에 확실한 단서가 있는 것만 아트웍으로 표시한다(무료).
       # 썸네일 분류(--vision)는 API 키가 필요해서 여기서 돌리지 않는다.
       - name: Classify artwork from names

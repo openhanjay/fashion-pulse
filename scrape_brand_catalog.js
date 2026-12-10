@@ -54,6 +54,9 @@ function mapGoods(g) {
     reviewScore: typeof g.reviewScore === "number" && g.reviewScore > 0 ? g.reviewScore / 20 : null,
     soldOut: !!g.isSoldOut,
     gender: g.displayGenderText || "",
+    thumb: g.thumbnail || null,
+    cat1: g.displayCategoryDepth1Name || "",
+    cat2: g.displayCategoryDepth2Name || "",
   };
 }
 
