@@ -3660,7 +3660,7 @@ const PAGE_META = {
   instagram: { title: "인스타그램", subtitle: "경쟁사 브랜드 마케팅 모니터링" },
   brand: { title: "브랜드 진단", subtitle: "자사 상품 전체 vs 무신사 랭킹 상위권" },
   design: { title: "디자인 트렌드", subtitle: "품목별 아트웍 유무와 가격대 · 다음 시즌 기획 참고용" },
-  likes: { title: "자사 좋아요", subtitle: "비바라비다 상품별 좋아요와 하루 증가" },
+  likes: { title: "자사 좋아요", subtitle: "비바라비다 상품별 좋아요와 고른 기간의 증가" },
 };
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -5162,7 +5162,7 @@ function Sidebar({ active, onChange, activeCategoryInsight }) {
             </ol>
           </div>
         )}
-        <div className="mt-auto px-3 pt-4 text-[10.5px] leading-relaxed" style={{ color: C.mute, borderTop: `1px solid ${C.line}` }}>1단계 UI 프로토타입<br/>표시된 데이터는 목업(더미)입니다.</div>
+        <div className="mt-auto px-3 pt-4 text-[10.5px] leading-relaxed" style={{ color: C.mute, borderTop: `1px solid ${C.line}` }}>무신사 · 29CM · 인스타그램 · 좋아요는<br/>직접 수집한 실데이터입니다.</div>
       </aside>
       <nav className="flex lg:hidden gap-1.5 px-4 py-3 overflow-x-auto" style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
         {NAV_ITEMS.map((item) => {
@@ -5199,10 +5199,59 @@ function Sidebar({ active, onChange, activeCategoryInsight }) {
    그래서 누적과 "하루 증가"를 나란히 두고, 기본 정렬은 증가 쪽으로 둔다.
    ───────────────────────────────────────────────────────────────────────── */
 const LIKE_SORTS = [
-  { key: "gain", label: "하루 증가 많은 순" },
+  { key: "gain", label: "기간 증가 많은 순" },
   { key: "likes", label: "좋아요 많은 순" },
   { key: "new", label: "좋아요 적은 순" },
 ];
+
+/* 볼 기간. 숫자는 "오늘로부터 며칠 전까지"다.
+   짧게 보면 어제 뭐가 터졌는지, 길게 보면 꾸준히 붙는 게 뭔지 보인다.
+   custom은 두 날짜를 직접 넣는 것. */
+const LIKE_PERIODS = [
+  { key: "1", days: 1, label: "1일" },
+  { key: "3", days: 3, label: "3일" },
+  { key: "7", days: 7, label: "1주일" },
+  { key: "30", days: 30, label: "한 달" },
+  { key: "90", days: 90, label: "세 달" },
+  { key: "180", days: 180, label: "6개월" },
+  { key: "365", days: 365, label: "1년" },
+  { key: "custom", days: null, label: "직접 설정" },
+];
+
+const dayMs = 86400000;
+const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const shiftDay = (s, n) => ymd(new Date(new Date(s + "T00:00:00").getTime() + n * dayMs));
+const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / dayMs);
+
+/*
+ * 기간 안에서 얼마나 늘었나.
+ *
+ * 기간 안에 찍힌 점이 둘은 있어야 "늘었다"를 말할 수 있다. 하나뿐이면 null -
+ * 0으로 두면 "안 늘었다"와 구별이 안 된다.
+ * 수집이 중간에 빠진 날이 있어도, 처음과 끝의 날짜 간격으로 나눠 하루치를 낸다.
+ * 줄어든 경우는 깎지 않고 음수 그대로 둔다. 숨길 게 아니라 봐야 할 신호다.
+ */
+function deltaIn(series, from, to) {
+  const inRange = (series || []).filter((x) => x.d >= from && x.d <= to);
+  if (inRange.length < 2) return null;
+  const a = inRange[0], b = inRange[inRange.length - 1];
+  const span = daysBetween(a.d, b.d);
+  if (!(span > 0)) return null;
+  return { inc: b.c - a.c, perDay: Math.round(((b.c - a.c) / span) * 10) / 10, span, from: a.d, to: b.d };
+}
+
+/* 고른 기간을 실제 날짜 두 개로 바꾼다. 수집 시작일보다 앞으로는 못 간다. */
+function likeWindow(data, period, cFrom, cTo) {
+  const last = data.to;
+  if (period === "custom") {
+    const from = cFrom && cFrom >= data.from ? cFrom : data.from;
+    const to = cTo && cTo <= last ? cTo : last;
+    return { from: from <= to ? from : to, to };
+  }
+  const n = Number(period) || 7;
+  const want = shiftDay(last, -n);
+  return { from: want < data.from ? data.from : want, to: last };
+}
 
 /* 전체 합계 추이. 개별 상품보다 "우리 전체가 늘고 있나"를 먼저 보게 된다. */
 function LikeTotals({ totals }) {
@@ -5243,6 +5292,10 @@ function BrandLikesPanel() {
   // #/likes/상의?sort=likes
   const [cat1, setCat1] = useRouteSeg(1, "");
   const [sort, setSort] = useRouteQuery("sort", "gain", LIKE_SORTS.map((x) => x.key));
+  // #/likes?d=30 / #/likes?d=custom&from=2026-12-01&to=2026-12-10
+  const [period, setPeriod] = useRouteQuery("d", "7", LIKE_PERIODS.map((x) => x.key));
+  const [cFrom, setCFrom] = useRouteQuery("from", "");
+  const [cTo, setCTo] = useRouteQuery("to", "");
   const [more, setMore] = useState(false);
 
   useEffect(() => {
@@ -5271,20 +5324,34 @@ function BrandLikesPanel() {
 
   const groups = [];
   for (const it of data.items) { const g = it.c1 || "기타"; if (!groups.includes(g)) groups.push(g); }
-  const picked = data.items.filter((it) => !cat1 || (it.c1 || "기타") === cat1);
+  const win = likeWindow(data, period, cFrom, cTo);
+  const pLabel = (LIKE_PERIODS.find((x) => x.key === period) || {}).label || period;
 
-  // 증가를 아직 못 구한 상품(수집 하루째, 중간에 빠진 상품)은 맨 뒤로 보낸다.
+  // 고른 기간에 맞춰 상품마다 증가를 다시 구한다. 기간이 바뀌면 순위도 바뀐다 -
+  // 어제 터진 것과 1년 내내 붙는 것은 다른 상품이고, 둘 다 봐야 한다.
+  const picked = data.items
+    .filter((it) => !cat1 || (it.c1 || "기타") === cat1)
+    .map((it) => ({ ...it, w: deltaIn(it.series, win.from, win.to) }));
+
+  // 증가를 아직 못 구한 상품(그 기간에 찍힌 날이 하루뿐인 상품)은 맨 뒤로 보낸다.
   // 0으로 쳐서 섞으면 "증가가 0인 상품"과 구별이 안 된다.
-  const key = (it) => (sort === "likes" ? -it.likes : sort === "new" ? it.likes : (it.gain === null ? Infinity : -it.gain));
+  const key = (it) => (sort === "likes" ? -it.likes : sort === "new" ? it.likes : (it.w ? -it.w.inc : Infinity));
   const sorted = [...picked].sort((a, b) => key(a) - key(b));
   const shown = more ? sorted : sorted.slice(0, 48);
 
   const sum = (f) => picked.reduce((a, b) => a + (f(b) || 0), 0);
-  const gainable = picked.filter((it) => it.gain !== null);
+  const gainable = picked.filter((it) => it.w);
+  const totals = (data.totals || []).filter((t) => t.d >= win.from && t.d <= win.to);
+  const realFrom = totals.length ? totals[0].d : win.from;
+  const realTo = totals.length ? totals[totals.length - 1].d : win.to;
+  const winDays = daysBetween(realFrom, realTo);
+  const incSum = Math.round(sum((x) => (x.w ? x.w.inc : 0)));
   const stat = [
     ["상품", picked.length.toLocaleString() + "개"],
     ["좋아요 합계", sum((x) => x.likes).toLocaleString() + "개"],
-    ["하루 증가 합계", gainable.length ? "+" + Math.round(sum((x) => x.gain)).toLocaleString() + "개" : "–"],
+    [pLabel + " 증가 합계", gainable.length ? (incSum >= 0 ? "+" : "") + incSum.toLocaleString() + "개" : "–"],
+    ["하루 평균", gainable.length && winDays > 0 ? (incSum >= 0 ? "+" : "") + Math.round(incSum / winDays).toLocaleString() + "개" : "–"],
+    ["실제로 잰 기간", winDays > 0 ? winDays + "일 (" + realFrom + " ~ " + realTo + ") · " + totals.length + "번 찍음" : "–"],
     ["수집", data.days + "일 (" + data.from + " ~ " + data.to + ")"],
   ];
 
@@ -5302,7 +5369,8 @@ function BrandLikesPanel() {
           <br />
           다만 좋아요 <b>누적값은 올린 날짜 순</b>에 가깝습니다. 2년 전 올린 옷이 2만 개,
           지난주 올린 옷이 60개인 건 반응 차이가 아니라 나이 차이예요.
-          그래서 <b>하루에 몇 개씩 붙는지</b>를 같이 보고, 그쪽을 기본 정렬로 둡니다.
+          그래서 <b>고른 기간 동안 몇 개가 붙었는지</b>를 같이 보고, 그쪽을 기본 정렬로 둡니다.
+          기간을 <b>1일로 좁히면 어제 터진 것</b>이, <b>1년으로 넓히면 꾸준히 붙는 것</b>이 올라옵니다.
         </p>
       </div>
 
@@ -5317,9 +5385,11 @@ function BrandLikesPanel() {
 
       {data.days < 2 && (
         <div className="rounded-2xl p-4 text-[12px]" style={{ background: "#FEF3C7", border: "1px solid #F59E0B55", color: C.ink }}>
-          <b>하루 증가는 내일부터 보입니다.</b> 좋아요는 지금 몇 개인지만 알 수 있고 지난 기록은
+          <b>증가는 내일부터 보입니다.</b> 좋아요는 지금 몇 개인지만 알 수 있고 지난 기록은
           남의 서버에 없어서, 날마다 찍어 쌓는 것 말고는 방법이 없습니다. 오늘이 첫 날이에요
           ({data.to} 수집). 지금은 누적 좋아요 순위만 보실 수 있습니다.
+          기간 버튼은 수집이 쌓이는 만큼 차례로 켜집니다 — 1주일은 {shiftDay(data.to, 7)}쯤,
+          한 달은 {shiftDay(data.to, 30)}쯤부터요.
         </div>
       )}
 
@@ -5331,6 +5401,28 @@ function BrandLikesPanel() {
           ))}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] font-bold shrink-0" style={{ color: C.mute, width: 40 }}>기간</span>
+          {LIKE_PERIODS.map((x) => (
+            <button key={x.key} onClick={() => setPeriod(x.key)} className="px-3 py-1.5 rounded-full text-xs font-bold transition"
+              style={pill(period === x.key)}
+              title={x.days ? data.to + "로부터 " + x.days + "일 전까지" : "두 날짜를 직접 고릅니다"}>{x.label}</button>
+          ))}
+        </div>
+        {period === "custom" && (
+          <div className="flex items-center gap-2 flex-wrap pl-[48px]">
+            <input type="date" value={cFrom || data.from} min={data.from} max={data.to}
+              onChange={(e) => setCFrom(e.target.value)}
+              className="px-2 py-1.5 rounded-lg text-xs font-semibold tabular-nums"
+              style={{ background: C.white, border: `1px solid ${C.line}`, color: C.ink }} />
+            <span className="text-xs font-bold" style={{ color: C.mute }}>~</span>
+            <input type="date" value={cTo || data.to} min={data.from} max={data.to}
+              onChange={(e) => setCTo(e.target.value)}
+              className="px-2 py-1.5 rounded-lg text-xs font-semibold tabular-nums"
+              style={{ background: C.white, border: `1px solid ${C.line}`, color: C.ink }} />
+            <span className="text-[11px]" style={{ color: C.mute }}>수집한 날({data.from} ~ {data.to}) 안에서만 고를 수 있어요</span>
+          </div>
+        )}
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] font-bold shrink-0" style={{ color: C.mute, width: 40 }}>정렬</span>
           {LIKE_SORTS.map((x) => (
             <button key={x.key} onClick={() => setSort(x.key)} className="px-3 py-1.5 rounded-full text-xs font-bold transition" style={pill(sort === x.key)}>{x.label}</button>
@@ -5338,7 +5430,14 @@ function BrandLikesPanel() {
         </div>
       </div>
 
-      <LikeTotals totals={data.totals} />
+      {totals.length < 2 && data.days >= 2 && (
+        <div className="rounded-2xl p-4 text-[12px]" style={{ background: "#FEF3C7", border: "1px solid #F59E0B55", color: C.ink }}>
+          <b>{pLabel} 안에 찍힌 날이 {totals.length}일뿐이라 증가를 낼 수 없어요.</b>
+          {" "}기간을 넓히거나, 수집이 더 쌓이길 기다려주세요 (지금까지 {data.days}일: {data.from} ~ {data.to}).
+        </div>
+      )}
+
+      <LikeTotals totals={totals} />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
         {shown.map((it, i) => (
@@ -5350,14 +5449,17 @@ function BrandLikesPanel() {
               image: thumbUrl(it.id, it.g),
               brand: [it.c2 || it.c1, it.so ? "품절" : null].filter(Boolean).join(" · "),
               name: it.n, price: it.p, discountRatio: it.dc,
-              chip: it.gain === null
+              chip: !it.w
                 ? (it.so ? { text: "품절", bg: C.paper, fg: C.mute } : null)
-                : it.gain > 0 ? { text: "+" + it.gain + "/일", bg: "#DCFCE7", fg: "#1E8E5A" }
-                  : it.gain < 0 ? { text: it.gain + "/일", bg: "#FEE2E2", fg: C.signal }
-                    : { text: "0/일", bg: C.paper, fg: C.mute },
-              sub: it.gain === null
-                ? `리뷰 ${it.rv}개 · 증가는 내일부터`
-                : `최근 ${data.gainWindow}일 하루 ${it.gain > 0 ? "+" : ""}${it.gain}개 · 리뷰 ${it.rv}개`,
+                : it.w.inc > 0 ? { text: "+" + it.w.inc.toLocaleString(), bg: "#DCFCE7", fg: "#1E8E5A" }
+                  : it.w.inc < 0 ? { text: it.w.inc.toLocaleString(), bg: "#FEE2E2", fg: C.signal }
+                    : { text: "0", bg: C.paper, fg: C.mute },
+              sub: !it.w
+                ? `리뷰 ${it.rv}개 · 이 기간엔 잰 날이 하루뿐`
+                : `${it.w.span}일 ${it.w.inc > 0 ? "+" : ""}${it.w.inc.toLocaleString()}개 · 하루 ${it.w.perDay > 0 ? "+" : ""}${it.w.perDay}개`,
+              subFull: !it.w
+                ? `리뷰 ${it.rv}개 · 이 기간엔 잰 날이 하루뿐이라 증가를 낼 수 없어요`
+                : `${it.w.from} ${(it.likes - it.w.inc).toLocaleString()}개 → ${it.w.to} ${it.likes.toLocaleString()}개 (${it.w.span}일 ${it.w.inc > 0 ? "+" : ""}${it.w.inc.toLocaleString()}개 · 하루 ${it.w.perDay > 0 ? "+" : ""}${it.w.perDay}개) · 리뷰 ${it.rv}개`,
             }} />
         ))}
       </div>
@@ -5370,9 +5472,16 @@ function BrandLikesPanel() {
       )}
 
       <p className="text-[11px]" style={{ color: C.mute }}>
-        하루 증가는 최근 {data.gainWindow}일의 처음과 끝을 그 사이 날수로 나눈 값입니다 —
-        수집이 하루 빠져도 하루치로 환산됩니다. 좋아요가 줄어든 상품은 깎지 않고 음수 그대로 적습니다.
-        카드의 하트 숫자는 지금까지 쌓인 누적 좋아요예요.
+카드의 숫자는 <b>{pLabel}({win.from} ~ {win.to}) 동안 늘어난 좋아요</b>입니다 —
+        그 기간에 실제로 찍힌 첫날과 마지막 날의 차이예요. 수집이 중간에 빠진 날이 있으면
+        "하루 N개"는 그 사이 날수로 나눠 환산합니다. 좋아요가 줄어든 상품은 깎지 않고 음수
+        그대로 적습니다. 카드의 하트 숫자는 지금까지 쌓인 누적 좋아요예요.
+        고른 기간이 수집 기간보다 길면 수집 시작일({data.from})부터 셉니다.
+        {data.dailyKeep && (
+          <> 최근 {data.dailyKeep}일은 날마다, 그보다 오래된 구간은 이레에 한 번만 저장합니다 —
+          반년·1년 증가는 시작점이 며칠 어긋나도 숫자가 거의 안 변하고, 파일이 몇 배로 가벼워지니까요.
+          그래서 긴 기간을 고르면 "실제로 잰 기간"이 고른 기간보다 며칠 짧을 수 있습니다.</>
+        )}
       </p>
     </div>
   );

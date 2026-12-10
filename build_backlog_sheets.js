@@ -56,20 +56,67 @@ async function run() {
 
   const artFile = path.join(DATA_DIR, "product_artwork.json");
   const artwork = fs.existsSync(artFile) ? JSON.parse(fs.readFileSync(artFile, "utf8")) : {};
+  const dead = loadDead();
 
-  // 같은 품목이 한 판에 모여야 보는 사람이 기준을 유지한다.
-  const todo = allSeen().filter((x) => !artwork[x.id])
+  /* 같은 품목이 한 판에 모여야 보는 사람이 기준을 유지한다.
+     그림이 안 받아지는 상품은 빼둔다 - 안 그러면 볼 수 없는 빈칸이 판을 차지하고,
+     다음 판에서 또 같은 자리를 차지한다. 다만 주소가 바뀌었으면 다시 넣는다:
+     msscdn 주소에는 시각이 박혀 있어서, 새 스냅샷이 오면 주소가 달라진다. */
+  const todo = allSeen().filter((x) => !artwork[x.id] && dead[x.id] !== x.thumb)
     .sort((a, b) => String(a.cat2).localeCompare(String(b.cat2)) || a.id.localeCompare(b.id));
 
   const total = Math.ceil(todo.length / PER_SHEET);
-  console.log(`미분류 ${todo.length}개 -> 전체 ${total}판 / 이번에 ${from + 1}~${Math.min(from + count, total)}판`);
+  const deadN = Object.keys(dead).length;
+  console.log(`미분류 ${todo.length}개 -> 전체 ${total}판 / 이번에 ${from + 1}~${Math.min(from + count, total)}판` +
+    (deadN ? ` (그림 없어 보류 ${deadN}개)` : ""));
 
   for (let i = from; i < Math.min(from + count, total); i += 1) {
     const slice = todo.slice(i * PER_SHEET, (i + 1) * PER_SHEET);
     const name = `${prefix}${String(i + 1).padStart(3, "0")}`;
     if (fs.existsSync(path.join(DATA_DIR, "sheets", name + ".png"))) { console.log(`${name} 이미 있음`); continue; }
     await build(slice, name);
+    await markDead(name, slice);
   }
 }
 
+const DEAD_FILE = path.join(DATA_DIR, "dead_thumbs.json");
+const loadDead = () => (fs.existsSync(DEAD_FILE) ? JSON.parse(fs.readFileSync(DEAD_FILE, "utf8")) : {});
+
+const IMG_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Referer: "https://www.musinsa.com/",
+  Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+};
+
+/* 방금 만든 판에서 빈칸으로 나온 상품을, 그때 쓴 그림 주소와 함께 적어둔다.
+   다만 빈칸이라고 다 죽은 건 아니다 - 한꺼번에 많이 받으면 CDN이 잠깐 막는다.
+   실제로 확인해보면 네댓 개 중 하나는 다시 받아진다. 그러니 한 번 더 물어보고
+   진짜 404인 것만 보류한다. 일시적으로 실패한 것은 다음 판에 다시 올라온다. */
+async function markDead(name, slice) {
+  const f = path.join(DATA_DIR, "sheets", name + ".json");
+  if (!fs.existsSync(f)) return;
+  const byId = new Map(slice.map((x) => [x.id, x.thumb]));
+  const dead = loadDead();
+  let n = 0, alive = 0;
+  for (const cell of JSON.parse(fs.readFileSync(f, "utf8"))) {
+    if (!cell.failed || !byId.has(cell.id)) continue;
+    const url = byId.get(cell.id);
+    let gone = false;
+    try {
+      const res = await fetch(url, { headers: IMG_HEADERS });
+      gone = res.status === 404 || res.status === 403 || res.status === 410;
+    } catch (e) { gone = false; }
+    if (!gone) { alive += 1; continue; }
+    dead[cell.id] = url;
+    n += 1;
+  }
+  if (alive) console.log(`  ${name}: 잠깐 실패한 ${alive}개는 다음 판에 다시`);
+  if (!n) return;
+  const ids = Object.keys(dead).sort();
+  fs.writeFileSync(DEAD_FILE, `{\n${ids.map((id) => ` "${id}": ${JSON.stringify(dead[id])}`).join(",\n")}\n}\n`);
+  console.log(`  ${name}: 그림 없는 ${n}개 보류`);
+}
+
 if (require.main === module) run().catch((e) => { console.error("실패:", e.message); process.exit(1); });
+module.exports = { allSeen, loadDead, DEAD_FILE };

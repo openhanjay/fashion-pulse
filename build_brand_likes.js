@@ -21,9 +21,20 @@ const LIKE_DIR = path.join(DATA_DIR, "likes");
 const OUT_FILE = path.join(DATA_DIR, "brand_likes.json");
 
 // 하루치만으로는 "늘고 있다"를 말할 수 없다. 최근 이만큼을 평균 내서 하루 증가로 쓴다.
+// 화면은 고른 기간으로 다시 계산하지만, 이 값은 CLI에서 훑어볼 때 쓴다.
 const GAIN_WINDOW = 7;
-// 시계열을 통째로 들고 있으면 파일이 커진다. 화면 그래프에 쓸 만큼만 남긴다.
-const SERIES_KEEP = 60;
+
+/*
+ * 화면에서 1일부터 1년까지 골라 볼 수 있어야 하므로 시계열을 길게 들고 있어야 한다.
+ * 그런데 466개 상품 × 2년을 날마다 다 적으면 파일이 5MB를 넘는다 - 화면 한 번
+ * 열 때마다 그걸 받게 할 수는 없다.
+ *
+ * 그래서 최근 95일은 날마다, 그 앞은 이레에 한 점만 남긴다. 짧은 기간(1일·3일·1주)은
+ * 하루도 안 빠진 값이 필요하지만, 반년·1년 증가는 시작점이 며칠 어긋나도 숫자가
+ * 거의 안 변한다. 화면은 실제로 쓴 날짜를 같이 적어주니 속는 일도 없다.
+ */
+const DAILY_KEEP = 95;
+const WEEKLY_SPAN = 365 * 2;
 
 const THUMB_PREFIX = "https://image.msscdn.net/images/";
 const packThumb = (u) => (u && u.startsWith(THUMB_PREFIX) ? u.slice(THUMB_PREFIX.length) : u || null);
@@ -49,6 +60,25 @@ function readDays() {
  * 값이 줄어든 경우(좋아요 취소, 상품 교체)는 0으로 깎지 않고 그대로 둔다.
  * 음수가 뜨면 그건 숨길 게 아니라 봐야 할 신호다.
  */
+/* 최근은 날마다, 그 앞은 이레에 하나. 시작과 끝은 무슨 일이 있어도 남긴다. */
+function thin(series) {
+  if (series.length <= DAILY_KEEP) return series;
+  const cut = series.length - DAILY_KEEP;
+  const old = series.slice(0, cut);
+  const oldest = old[old.length - 1].d;
+  const keep = [];
+  for (let i = old.length - 1; i >= 0; i -= 7) {
+    const pt = old[i];
+    if ((new Date(oldest) - new Date(pt.d)) / 86400000 > WEEKLY_SPAN) break;
+    keep.unshift(pt);
+  }
+  if (keep[0] !== old[0] && old.length) {
+    const first = old[0];
+    if ((new Date(oldest) - new Date(first.d)) / 86400000 <= WEEKLY_SPAN && keep[0] !== first) keep.unshift(first);
+  }
+  return keep.concat(series.slice(cut));
+}
+
 function gainPerDay(series, window) {
   const tail = series.slice(-window);
   if (tail.length < 2) return null;
@@ -95,7 +125,7 @@ function run() {
       rv: it.reviews || 0,
       likes: last.c,
       gain: gainPerDay(series, GAIN_WINDOW),
-      series: series.slice(-SERIES_KEEP),
+      series: thin(series),
     });
   }
 
@@ -118,6 +148,7 @@ function run() {
     from: dates[0],
     to: dates[dates.length - 1],
     gainWindow: GAIN_WINDOW,
+    dailyKeep: DAILY_KEEP,
     totals,
     items: items.sort((a, b) => b.likes - a.likes),
   };
