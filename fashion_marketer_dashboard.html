@@ -2250,6 +2250,14 @@ function ProductCard({ item, iconSeed }) {
   );
   const cardClass = "rounded-xl overflow-hidden flex flex-col";
   const cardStyle = { background: C.white, border: `1px solid ${C.line}` };
+  // onPick이 있으면 바로 무신사로 보내지 않고 부모가 받는다. 자사 좋아요 화면은
+  // 대개 "이게 요즘 뜨나"가 궁금한 것이지 상품 페이지를 보려는 게 아니다.
+  if (item.onPick) {
+    return (
+      <button type="button" onClick={item.onPick} className={cardClass + " text-left"}
+        style={{ ...cardStyle, cursor: "pointer" }}>{inner}</button>
+    );
+  }
   if (item.url) {
     return (<a href={item.url} target="_blank" rel="noreferrer" className={cardClass} style={cardStyle}>{inner}</a>);
   }
@@ -5198,6 +5206,259 @@ function Sidebar({ active, onChange, activeCategoryInsight }) {
    옷이 2만 개, 지난주에 올린 옷이 60개면 그건 반응이 아니라 업로드 날짜다.
    그래서 누적과 "하루 증가"를 나란히 두고, 기본 정렬은 증가 쪽으로 둔다.
    ───────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+   상품 하나의 좋아요 움직임.
+
+   누적과 하루 증가는 단위가 다르다(수만 개 vs 수십 개). 한 그림에 축 두 개를
+   그리면 두 선의 교차가 아무 뜻도 없는데 뜻이 있어 보인다. 그래서 위아래로
+   나눈 그림 두 장을 같은 가로축 위에 올린다.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* 점과 점 사이의 증가. 수집이 하루 빠졌으면 그 사이 날수로 나눠 하루치로 환산한다. */
+function likeSteps(series) {
+  const out = [];
+  for (let i = 1; i < series.length; i += 1) {
+    const a = series[i - 1], b = series[i];
+    const span = daysBetween(a.d, b.d);
+    out.push({
+      d: b.d, from: a.d, span,
+      inc: b.c - a.c,
+      perDay: span > 0 ? Math.round(((b.c - a.c) / span) * 10) / 10 : null,
+    });
+  }
+  return out;
+}
+
+function LikeChart({ series }) {
+  const [hover, setHover] = useState(null);
+  if (!series || series.length < 2) {
+    return (
+      <div className="rounded-xl p-6 text-center text-[13px]" style={{ background: C.paper, color: C.mute }}>
+        이 상품은 아직 <b>한 번만</b> 찍혔어요. 움직임을 그리려면 적어도 이틀치가 필요합니다.
+      </div>
+    );
+  }
+
+  const W = 960, padL = 56, padR = 18;
+  const innerW = W - padL - padR;
+  const cumTop = 16, cumH = 150, cumBot = cumTop + cumH;
+  const labelY = cumBot + 20;
+  const stepTop = cumBot + 58, stepH = 96, stepBot = stepTop + stepH;
+  const H = stepBot + 26;
+
+  const n = series.length;
+  const xFor = (i) => padL + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2);
+
+  // 누적은 바닥이 0이 아니다. 2만에서 2만300으로 가는 변화를 0부터 그리면 직선이 된다.
+  const cs = series.map((p) => p.c);
+  const cMin = Math.min(...cs), cMax = Math.max(...cs);
+  const cPad = Math.max(1, (cMax - cMin) * 0.12);
+  const lo = cMin - cPad, hi = cMax + cPad;
+  const yCum = (c) => cumBot - ((c - lo) / (hi - lo)) * cumH;
+
+  const steps = likeSteps(series);
+  const incs = steps.map((s) => s.inc);
+  const iMax = Math.max(0, ...incs), iMin = Math.min(0, ...incs);
+  const iSpan = Math.max(1, iMax - iMin);
+  const yStep = (v) => stepBot - ((v - iMin) / iSpan) * stepH;
+  const zeroY = yStep(0);
+  const barW = Math.max(2, Math.min(26, (innerW / Math.max(1, steps.length)) * 0.6));
+
+  // 날짜 라벨이 겹치면 못 읽는다. 들어갈 만큼만 띄엄띄엄 찍는다.
+  const tickEvery = Math.max(1, Math.ceil(n / 12));
+
+  const pts = series.map((p, i) => `${xFor(i)},${yCum(p.c)}`).join(" ");
+  const area = `${padL},${cumBot} ${pts} ${xFor(n - 1)},${cumBot}`;
+
+  const hv = hover === null ? null : series[hover];
+  // 오른쪽 절반에서는 말풍선을 왼쪽으로 뒤집는다. 안 그러면 창 밖으로 잘린다.
+  const flip = hover !== null && n > 1 && hover / (n - 1) > 0.5;
+  const hvStep = hover === null ? null : steps[hover - 1] || null;
+  const pick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.round(((x - padL) / innerW) * (n - 1));
+    setHover(Math.max(0, Math.min(n - 1, i)));
+  };
+
+  return (
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }}
+        onMouseMove={pick} onTouchMove={(e) => e.touches[0] && pick({ currentTarget: e.currentTarget, clientX: e.touches[0].clientX })}>
+        {/* ── 위: 누적 좋아요 ── */}
+        <text x={padL} y={11} fontSize="11" fontWeight="700" fill={C.mute}>누적 좋아요</text>
+        {[hi, (hi + lo) / 2, lo].map((v, k) => (
+          <g key={k}>
+            <line x1={padL} x2={W - padR} y1={yCum(v)} y2={yCum(v)} stroke={C.line} strokeDasharray="3 5" />
+            <text x={padL - 7} y={yCum(v) + 3.5} fontSize="10" fill={C.mute} textAnchor="end">{Math.round(v).toLocaleString()}</text>
+          </g>
+        ))}
+        <polygon points={area} fill={C.indigo} opacity="0.1" />
+        <polyline points={pts} fill="none" stroke={C.indigo} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {n <= 40 && series.map((p, i) => (
+          <circle key={p.d} cx={xFor(i)} cy={yCum(p.c)} r="3.4" fill={C.indigo} stroke={C.white} strokeWidth="2" />
+        ))}
+
+        {/* ── 가운데: 날짜 ── */}
+        {series.map((p, i) => (i % tickEvery === 0 || i === n - 1) && (
+          <text key={p.d} x={xFor(i)} y={labelY} fontSize="10" fill={C.mute}
+            textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>{p.d.slice(5)}</text>
+        ))}
+
+        {/* ── 아래: 하루 증가 ── */}
+        <text x={padL} y={stepTop - 10} fontSize="11" fontWeight="700" fill={C.mute}>하루 증가</text>
+        <line x1={padL} x2={W - padR} y1={zeroY} y2={zeroY} stroke={C.line} />
+        <text x={padL - 7} y={zeroY + 3.5} fontSize="10" fill={C.mute} textAnchor="end">0</text>
+        {iMax > 0 && <text x={padL - 7} y={yStep(iMax) + 9} fontSize="10" fill={C.mute} textAnchor="end">{iMax.toLocaleString()}</text>}
+        {iMin < 0 && <text x={padL - 7} y={yStep(iMin)} fontSize="10" fill={C.mute} textAnchor="end">{iMin.toLocaleString()}</text>}
+        {steps.map((s, i) => {
+          const x = Math.min(W - padR - barW, Math.max(padL, xFor(i + 1) - barW / 2));
+          const y = s.inc >= 0 ? yStep(s.inc) : zeroY;
+          const h = Math.max(2, Math.abs(zeroY - yStep(s.inc)));
+          // 줄어든 날은 깎지 않고 아래로 그린다. 숨길 게 아니라 봐야 할 신호다.
+          return <rect key={s.d} x={x} y={y} width={barW} height={h} rx="2"
+            fill={s.inc >= 0 ? C.indigo : C.signal} />;
+        })}
+
+        {/* ── 가늠선 ── */}
+        {hv && <line x1={xFor(hover)} x2={xFor(hover)} y1={cumTop} y2={stepBot} stroke={C.ink} strokeWidth="1" strokeDasharray="2 3" opacity="0.4" />}
+        {hv && <circle cx={xFor(hover)} cy={yCum(hv.c)} r="5" fill={C.indigo} stroke={C.white} strokeWidth="2" />}
+        <rect x="0" y="0" width={W} height={H} fill="transparent" />
+      </svg>
+
+      {hv && (
+        <div className="absolute pointer-events-none rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed tabular-nums"
+          style={{
+            background: C.ink, color: C.white, top: 4, whiteSpace: "nowrap",
+            left: `calc(${(xFor(hover) / W) * 100}% + ${flip ? -8 : 8}px)`,
+            transform: flip ? "translateX(-100%)" : "none",
+          }}>
+          <b>{hv.d}</b> · 누적 {hv.c.toLocaleString()}개
+          {hvStep && (
+            <>
+              <br />
+              {hvStep.span > 1 ? `${hvStep.span}일 만에 ` : "하루 "}
+              <b style={{ color: hvStep.inc >= 0 ? "#86EFAC" : "#FDA4AF" }}>
+                {hvStep.inc >= 0 ? "+" : ""}{hvStep.inc.toLocaleString()}개
+              </b>
+              {hvStep.span > 1 && hvStep.perDay !== null ? ` (하루 ${hvStep.perDay > 0 ? "+" : ""}${hvStep.perDay})` : ""}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* 카드를 누르면 뜨는 창. 바로 무신사로 보내지 않는다 - 대부분은 "이게 요즘 뜨나"가
+   궁금한 것이지 상품 페이지를 보려는 게 아니다. 그래서 그래프를 먼저 권한다. */
+function LikePickModal({ item, onClose }) {
+  const [mode, setMode] = useState("menu");
+  useEffect(() => { setMode("menu"); }, [item && item.id]);
+  if (!item) return null;
+
+  const url = `https://www.musinsa.com/products/${item.id}`;
+  const series = item.series || [];
+  const steps = likeSteps(series);
+  const first = series[0], last = series[series.length - 1];
+  const inc = first && last ? last.c - first.c : null;
+  const span = first && last ? daysBetween(first.d, last.d) : 0;
+  const best = steps.length ? steps.reduce((a, b) => (b.inc > a.inc ? b : a)) : null;
+  const worst = steps.length ? steps.reduce((a, b) => (b.inc < a.inc ? b : a)) : null;
+
+  const btn = (on) => ({
+    background: on ? C.ink : C.white, color: on ? C.white : C.ink,
+    border: `1px solid ${on ? C.ink : C.line}`,
+  });
+  const stat = [
+    ["지금 좋아요", last ? last.c.toLocaleString() + "개" : "–"],
+    ["잰 기간", span > 0 ? `${span}일 (${first.d} ~ ${last.d})` : `${first ? first.d : "–"} 하루`],
+    ["그동안 증가", inc === null || span === 0 ? "–" : (inc >= 0 ? "+" : "") + inc.toLocaleString() + "개"],
+    ["하루 평균", inc === null || span <= 0 ? "–" : (inc >= 0 ? "+" : "") + (Math.round((inc / span) * 10) / 10).toLocaleString() + "개"],
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" style={{ background: "#00000066" }} onClick={onClose}>
+      <div className="rounded-2xl w-full flex flex-col overflow-hidden"
+        style={{ background: C.paper, maxWidth: mode === "chart" ? 1080 : 560, maxHeight: "92vh" }}
+        onClick={(e) => e.stopPropagation()}>
+
+        <div className="px-5 py-4 flex items-start gap-3 shrink-0" style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
+          {item.g && (
+            <div className="rounded-lg overflow-hidden shrink-0" style={{ width: 52, height: 52, background: C.paper }}>
+              <img src={thumbUrl(item.id, item.g)} alt={item.n} className="w-full h-full object-contain" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold truncate" style={{ color: C.mute }}>{item.c2 || item.c1}{item.so ? " · 품절" : ""}</p>
+            <h3 className="text-[15px] font-extrabold leading-snug" style={{ color: C.ink }}>{item.n}</h3>
+            <p className="text-[12px] font-bold tabular-nums mt-0.5" style={{ color: C.ink }}>
+              {item.dc ? <span style={{ color: C.signal }}>{item.dc}% </span> : null}
+              {typeof item.p === "number" ? item.p.toLocaleString() + "원" : ""}
+            </p>
+          </div>
+          <button onClick={onClose} className="text-[13px] font-bold px-3.5 py-2 rounded-lg shrink-0"
+            style={{ background: C.paper, color: C.ink, border: `1px solid ${C.line}` }}>닫기</button>
+        </div>
+
+        <div className="px-5 py-4 flex items-center gap-2 shrink-0" style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
+          <button onClick={() => setMode("chart")} className="px-4 py-2.5 rounded-lg text-[13px] font-bold transition" style={btn(mode === "chart")}>
+            그래프 보기
+          </button>
+          <a href={url} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-lg text-[13px] font-bold transition"
+            style={{ background: C.white, color: C.ink, border: `1px solid ${C.line}` }}>
+            상품 페이지 가기 ↗
+          </a>
+        </div>
+
+        <div className="overflow-y-auto px-5 py-4 flex-1">
+          {mode === "menu" ? (
+            <div className="rounded-xl p-5 flex flex-wrap gap-x-10 gap-y-3" style={{ background: C.white, border: `1px solid ${C.line}` }}>
+              {stat.map(([t, v]) => (
+                <div key={t}>
+                  <p className="text-[11px] font-semibold" style={{ color: C.mute }}>{t}</p>
+                  <p className="text-[15px] font-extrabold tabular-nums" style={{ color: C.ink }}>{v}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <div className="rounded-xl p-4" style={{ background: C.white, border: `1px solid ${C.line}` }}>
+                <LikeChart series={series} />
+              </div>
+              {(best || worst) && (
+                <div className="rounded-xl p-4 flex flex-wrap gap-x-10 gap-y-3" style={{ background: C.white, border: `1px solid ${C.line}` }}>
+                  {best && (
+                    <div>
+                      <p className="text-[11px] font-semibold" style={{ color: C.mute }}>가장 많이 붙은 날</p>
+                      <p className="text-[15px] font-extrabold tabular-nums" style={{ color: C.ink }}>
+                        {best.d} <span style={{ color: best.inc >= 0 ? "#1E8E5A" : C.signal }}>{best.inc >= 0 ? "+" : ""}{best.inc.toLocaleString()}개</span>
+                      </p>
+                    </div>
+                  )}
+                  {worst && worst.inc < 0 && (
+                    <div>
+                      <p className="text-[11px] font-semibold" style={{ color: C.mute }}>가장 많이 빠진 날</p>
+                      <p className="text-[15px] font-extrabold tabular-nums" style={{ color: C.signal }}>
+                        {worst.d} {worst.inc.toLocaleString()}개
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+              <p className="text-[11px] leading-relaxed" style={{ color: C.mute }}>
+                위 그림의 바닥은 0이 아니라 이 기간 최솟값입니다 — 2만 개에서 2만 300개로 가는 변화를
+                0부터 그리면 직선으로 보여서요. 아래 막대는 하루 사이 늘어난 수이고, 줄어든 날은
+                깎지 않고 아래로 그립니다. 수집이 빠진 날이 있으면 그 사이 날수로 나눠 하루치로 환산합니다.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const LIKE_SORTS = [
   { key: "gain", label: "기간 증가 많은 순" },
   { key: "likes", label: "좋아요 많은 순" },
@@ -5253,8 +5514,10 @@ function likeWindow(data, period, cFrom, cTo) {
   return { from: want < data.from ? data.from : want, to: last };
 }
 
-/* 전체 합계 추이. 개별 상품보다 "우리 전체가 늘고 있나"를 먼저 보게 된다. */
-function LikeTotals({ totals }) {
+/* (전체 합계 막대는 걷어냈다. 합계는 상품 466개를 한 덩어리로 뭉개서, 뭐가
+   움직이는지는 하나도 안 알려주고 자리만 크게 먹었다. 숫자가 필요하면 위
+   요약 줄에 있고, 움직임은 상품을 눌러 그 상품 그래프로 본다.) */
+function LikeTotalsRetired({ totals }) {
   if (!totals || totals.length < 2) return null;
   const vals = totals.map((t) => t.c);
   const min = Math.min(...vals), max = Math.max(...vals);
@@ -5297,6 +5560,7 @@ function BrandLikesPanel() {
   const [cFrom, setCFrom] = useRouteQuery("from", "");
   const [cTo, setCTo] = useRouteQuery("to", "");
   const [more, setMore] = useState(false);
+  const [picked2, setPicked2] = useState(null);
 
   useEffect(() => {
     fetch(`data/brand_likes.json?t=${Date.now()}`)
@@ -5437,15 +5701,13 @@ function BrandLikesPanel() {
         </div>
       )}
 
-      <LikeTotals totals={totals} />
-
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
         {shown.map((it, i) => (
           <ProductCard key={it.id} iconSeed={Number(it.id) || i}
             item={{
               rank: i + 1,
               likeId: it.id,
-              url: `https://www.musinsa.com/products/${it.id}`,
+              onPick: () => setPicked2({ ...it, series: (it.series || []).filter((x) => x.d >= win.from && x.d <= win.to) }),
               image: thumbUrl(it.id, it.g),
               brand: [it.c2 || it.c1, it.so ? "품절" : null].filter(Boolean).join(" · "),
               name: it.n, price: it.p, discountRatio: it.dc,
@@ -5463,6 +5725,8 @@ function BrandLikesPanel() {
             }} />
         ))}
       </div>
+
+      <LikePickModal item={picked2} onClose={() => setPicked2(null)} />
 
       {sorted.length > shown.length && (
         <button onClick={() => setMore(true)} className="rounded-2xl py-3 text-[13px] font-bold transition"
