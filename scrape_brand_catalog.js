@@ -37,9 +37,17 @@ const PAGE_SIZE = 100;
 const META_CONCURRENCY = 4;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const firstPageUrl = (brand) =>
+const firstPageUrl = (brand, sort) =>
   `https://api.musinsa.com/api2/dp/v2/plp/goods?brand=${encodeURIComponent(brand)}` +
-  `&sortCode=POPULAR&size=${PAGE_SIZE}&page=1&caller=FLAGSHIP&countryCode=KR&localeCode=ko-KR&gf=A`;
+  `&sortCode=${sort || "POPULAR"}&size=${PAGE_SIZE}&page=1&caller=FLAGSHIP&countryCode=KR&localeCode=ko-KR&gf=A`;
+
+/* 썸네일 주소에 올린 날짜가 박혀 있다. .../goods_img/20261126/7892120/...
+   상품 등록일을 따로 주는 칸이 없어서 이걸 쓴다. 다만 나중에 사진만 갈아끼우면
+   날짜도 같이 바뀌므로, 순서는 이걸로 매기지 않고 sortCode=NEW를 따른다. */
+const thumbDate = (u) => {
+  const m = String(u || "").match(/goods_img\/(\d{4})(\d{2})(\d{2})\//);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+};
 
 /* PLP가 주는 상품 한 건에서 진단에 쓸 값만 남긴다. PLP의 reviewScore는 0~100 스케일인데
    상세 API(goodsReview.satisfactionScore)는 0~5라서, 5점 만점으로 맞춰 저장한다. */
@@ -55,13 +63,14 @@ function mapGoods(g) {
     soldOut: !!g.isSoldOut,
     gender: g.displayGenderText || "",
     thumb: g.thumbnail || null,
+    upDate: thumbDate(g.thumbnail),
     cat1: g.displayCategoryDepth1Name || "",
     cat2: g.displayCategoryDepth2Name || "",
   };
 }
 
-async function fetchCatalog(brand) {
-  let url = firstPageUrl(brand);
+async function fetchCatalog(brand, sort) {
+  let url = firstPageUrl(brand, sort);
   const items = [];
   let total = null, brandName = "";
   while (url) {
@@ -148,6 +157,22 @@ async function run() {
   console.log(`브랜드 카탈로그 수집: ${brand}`);
   const cat = await fetchCatalog(brand);
   console.log(`  ${cat.brandName || brand} 상품 ${cat.items.length}개 (API 총계 ${cat.total})`);
+
+  /* 등록일을 주는 칸이 없다. 그래서 무신사가 "신상품순"으로 정렬해준 차례를 그대로 적어둔다.
+     썸네일 주소에 박힌 날짜로도 대충 맞출 수 있지만, 사진만 갈아끼우면 날짜가 어긋난다.
+     이 한 번 더 받는 비용은 다섯 쪽이라 거의 없다. */
+  try {
+    const fresh = await fetchCatalog(brand, "NEW");
+    const seq = new Map(fresh.items.map((it, i) => [it.id, i]));
+    let got = 0;
+    for (const it of cat.items) {
+      const v = seq.get(it.id);
+      if (v !== undefined) { it.newSeq = v; got += 1; }
+    }
+    console.log(`  올린 차례: ${got}/${cat.items.length}개`);
+  } catch (e) {
+    console.warn(`  올린 차례를 못 받았다(${e.message}) - 이번엔 건너뛴다`);
+  }
 
   if (!skipMeta) {
     const { added } = await fillMeta(cat.items.map((i) => i.id));

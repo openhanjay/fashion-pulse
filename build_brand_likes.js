@@ -123,6 +123,9 @@ function run() {
       c2: it.cat2 || "",
       so: it.soldOut ? 1 : 0,
       rv: it.reviews || 0,
+      // ns: 무신사 "신상품순"에서의 차례(0이 가장 최근). ud: 사진 올린 날(대략 등록일).
+      ns: typeof it.newSeq === "number" ? it.newSeq : null,
+      ud: it.upDate || null,
       likes: last.c,
       gain: gainPerDay(series, GAIN_WINDOW),
       series: thin(series),

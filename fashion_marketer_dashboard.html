@@ -5350,6 +5350,16 @@ function LikeChart({ series }) {
   );
 }
 
+/* 올린 지 며칠 됐나. 올린 날 자체보다 "얼마나 됐나"가 먼저 읽힌다. */
+function daysAgoText(d) {
+  const n = daysBetween(d, ymd(new Date()));
+  if (!(n >= 0)) return "";
+  if (n === 0) return " (오늘)";
+  if (n < 30) return ` (${n}일 전)`;
+  if (n < 365) return ` (${Math.round(n / 30)}달 전)`;
+  return ` (${(n / 365).toFixed(1)}년 전)`;
+}
+
 /* 카드를 누르면 뜨는 창. 바로 무신사로 보내지 않는다 - 대부분은 "이게 요즘 뜨나"가
    궁금한 것이지 상품 페이지를 보려는 게 아니다. 그래서 그래프를 먼저 권한다. */
 function LikePickModal({ item, onClose }) {
@@ -5371,6 +5381,7 @@ function LikePickModal({ item, onClose }) {
     border: `1px solid ${on ? C.ink : C.line}`,
   });
   const stat = [
+    ["올린 날", item.ud ? item.ud + daysAgoText(item.ud) : "모름"],
     ["지금 좋아요", last ? last.c.toLocaleString() + "개" : "–"],
     ["잰 기간", span > 0 ? `${span}일 (${first.d} ~ ${last.d})` : `${first ? first.d : "–"} 하루`],
     ["그동안 증가", inc === null || span === 0 ? "–" : (inc >= 0 ? "+" : "") + inc.toLocaleString() + "개"],
@@ -5462,6 +5473,7 @@ function LikePickModal({ item, onClose }) {
 const LIKE_SORTS = [
   { key: "gain", label: "기간 증가 많은 순" },
   { key: "likes", label: "좋아요 많은 순" },
+  { key: "recent", label: "최근 업로드 순" },
   { key: "new", label: "좋아요 적은 순" },
 ];
 
@@ -5599,7 +5611,13 @@ function BrandLikesPanel() {
 
   // 증가를 아직 못 구한 상품(그 기간에 찍힌 날이 하루뿐인 상품)은 맨 뒤로 보낸다.
   // 0으로 쳐서 섞으면 "증가가 0인 상품"과 구별이 안 된다.
-  const key = (it) => (sort === "likes" ? -it.likes : sort === "new" ? it.likes : (it.w ? -it.w.inc : Infinity));
+  // 올린 차례(ns)는 0이 가장 최근이다. 못 받은 상품은 맨 뒤로 보낸다 -
+  // 0으로 쳐서 섞으면 "오늘 올린 것"과 구별이 안 된다.
+  const key = (it) =>
+    sort === "likes" ? -it.likes
+      : sort === "new" ? it.likes
+        : sort === "recent" ? (typeof it.ns === "number" ? it.ns : Infinity)
+          : (it.w ? -it.w.inc : Infinity);
   const sorted = [...picked].sort((a, b) => key(a) - key(b));
   const shown = more ? sorted : sorted.slice(0, 48);
 
@@ -5716,9 +5734,11 @@ function BrandLikesPanel() {
                 : it.w.inc > 0 ? { text: "+" + it.w.inc.toLocaleString(), bg: "#DCFCE7", fg: "#1E8E5A" }
                   : it.w.inc < 0 ? { text: it.w.inc.toLocaleString(), bg: "#FEE2E2", fg: C.signal }
                     : { text: "0", bg: C.paper, fg: C.mute },
-              sub: !it.w
-                ? `리뷰 ${it.rv}개 · 이 기간엔 잰 날이 하루뿐`
-                : `${it.w.span}일 ${it.w.inc > 0 ? "+" : ""}${it.w.inc.toLocaleString()}개 · 하루 ${it.w.perDay > 0 ? "+" : ""}${it.w.perDay}개`,
+              sub: sort === "recent"
+                ? `${it.ud || "올린 날 모름"}${it.w ? ` · ${pLabel} ${it.w.inc > 0 ? "+" : ""}${it.w.inc.toLocaleString()}개` : ""}`
+                : !it.w
+                  ? `리뷰 ${it.rv}개 · 이 기간엔 잰 날이 하루뿐`
+                  : `${it.w.span}일 ${it.w.inc > 0 ? "+" : ""}${it.w.inc.toLocaleString()}개 · 하루 ${it.w.perDay > 0 ? "+" : ""}${it.w.perDay}개`,
               subFull: !it.w
                 ? `리뷰 ${it.rv}개 · 이 기간엔 잰 날이 하루뿐이라 증가를 낼 수 없어요`
                 : `${it.w.from} ${(it.likes - it.w.inc).toLocaleString()}개 → ${it.w.to} ${it.likes.toLocaleString()}개 (${it.w.span}일 ${it.w.inc > 0 ? "+" : ""}${it.w.inc.toLocaleString()}개 · 하루 ${it.w.perDay > 0 ? "+" : ""}${it.w.perDay}개) · 리뷰 ${it.rv}개`,
@@ -5741,6 +5761,8 @@ function BrandLikesPanel() {
         "하루 N개"는 그 사이 날수로 나눠 환산합니다. 좋아요가 줄어든 상품은 깎지 않고 음수
         그대로 적습니다. 카드의 하트 숫자는 지금까지 쌓인 누적 좋아요예요.
         고른 기간이 수집 기간보다 길면 수집 시작일({data.from})부터 셉니다.
+        "최근 업로드 순"은 무신사가 신상품순으로 매겨준 차례를 그대로 쓰고, 날짜는 상품 사진을
+        올린 날입니다 — 등록일을 알려주는 칸이 따로 없어서요.
         {data.dailyKeep && (
           <> 최근 {data.dailyKeep}일은 날마다, 그보다 오래된 구간은 이레에 한 번만 저장합니다 —
           반년·1년 증가는 시작점이 며칠 어긋나도 숫자가 거의 안 변하고, 파일이 몇 배로 가벼워지니까요.
