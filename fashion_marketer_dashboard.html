@@ -5470,12 +5470,46 @@ function LikePickModal({ item, onClose }) {
   );
 }
 
+/* val은 작을수록 앞이다. field는 "무슨 값을 보는가" - 같은 field를 반대로 보는 둘
+   (좋아요 많은 순 / 적은 순)은 같이 고를 수 없다. 섞으면 서로를 정확히 지운다. */
 const LIKE_SORTS = [
-  { key: "gain", label: "기간 증가 많은 순" },
-  { key: "likes", label: "좋아요 많은 순" },
-  { key: "recent", label: "최근 업로드 순" },
-  { key: "new", label: "좋아요 적은 순" },
+  { key: "gain", label: "기간 증가 많은 순", field: "gain", val: (it) => (it.w ? -it.w.inc : Infinity) },
+  { key: "likes", label: "좋아요 많은 순", field: "likes", val: (it) => -it.likes },
+  { key: "recent", label: "최근 업로드 순", field: "up", val: (it) => (typeof it.ns === "number" ? it.ns : Infinity) },
+  { key: "new", label: "좋아요 적은 순", field: "likes", val: (it) => it.likes },
 ];
+const likeSort = (k) => LIKE_SORTS.find((x) => x.key === k);
+
+/* 주소에 적힌 정렬(한 개면 "gain", 섞었으면 "gain,recent")을 읽는다.
+   모르는 값·같은 field 중복은 버린다 - 주소는 사람이 손으로 고치기도 한다. */
+function parseSorts(raw) {
+  const out = [];
+  for (const part of String(raw || "").split(",")) {
+    const s = likeSort(part.trim());
+    if (!s || out.includes(s.key)) continue;
+    if (out.some((o) => likeSort(o).field === s.field)) continue;
+    out.push(s.key);
+  }
+  return out.length ? out : ["gain"];
+}
+
+/* 둘 이상 고르면 "둘 다 좋은 것"을 위로 올린다.
+   값을 더하면 안 된다 - 좋아요는 60만인데 한 달 증가는 5개라, 단위가 큰 쪽이 다 먹는다.
+   그래서 값이 아니라 **등수**를 섞는다: 기준마다 몇 등인지 구해 더한다.
+   1등+100등(101)은 3등+3등(6)보다 뒤로 간다 - 한쪽만 잘한 상품보다
+   양쪽 다 괜찮은 상품이 먼저 보이는 게 이 화면의 목적이다. */
+function blendSort(items, keys) {
+  const picked = keys.map(likeSort).filter(Boolean);
+  const first = picked[0] || LIKE_SORTS[0];
+  if (picked.length < 2) return [...items].sort((a, b) => first.val(a) - first.val(b));
+  const score = new Map(items.map((it) => [it.id, 0]));
+  for (const s of picked) {
+    [...items].sort((a, b) => s.val(a) - s.val(b))
+      .forEach((it, i) => score.set(it.id, score.get(it.id) + i));
+  }
+  return [...items].sort(
+    (a, b) => score.get(a.id) - score.get(b.id) || first.val(a) - first.val(b));
+}
 
 /* 볼 기간. 숫자는 "오늘로부터 며칠 전까지"다.
    짧게 보면 어제 뭐가 터졌는지, 길게 보면 꾸준히 붙는 게 뭔지 보인다.
@@ -5566,13 +5600,28 @@ function BrandLikesPanel() {
   const [data, setData] = useState(undefined);
   // #/likes/상의?sort=likes
   const [cat1, setCat1] = useRouteSeg(1, "");
-  const [sort, setSort] = useRouteQuery("sort", "gain", LIKE_SORTS.map((x) => x.key));
+  // 한 개면 "gain", 섞었으면 "gain,recent" - allowed를 안 넘기고 parseSorts가 거른다
+  const [sort, setSort] = useRouteQuery("sort", "gain");
   // #/likes?d=30 / #/likes?d=custom&from=2026-12-01&to=2026-12-10
   const [period, setPeriod] = useRouteQuery("d", "7", LIKE_PERIODS.map((x) => x.key));
   const [cFrom, setCFrom] = useRouteQuery("from", "");
   const [cTo, setCTo] = useRouteQuery("to", "");
   const [more, setMore] = useState(false);
   const [picked2, setPicked2] = useState(null);
+  const sortKeys = parseSorts(sort);
+
+  /* 누른 걸 넣고 뺀다. 넣는 차례가 곧 1·2·3번이다.
+     같은 값을 반대로 보는 짝(좋아요 많은/적은 순)은 먼저 있던 쪽을 밀어낸다.
+     마지막 하나까지 빼지는 않는다 - 정렬이 없는 화면은 뜻이 없다. */
+  const toggleSort = (k) => {
+    const s = likeSort(k);
+    if (!s) return;
+    let next = sortKeys.includes(k)
+      ? sortKeys.filter((x) => x !== k)
+      : sortKeys.filter((x) => likeSort(x).field !== s.field).concat(k);
+    if (!next.length) next = [k];
+    setSort(next.join(","));
+  };
 
   useEffect(() => {
     fetch(`data/brand_likes.json?t=${Date.now()}`)
@@ -5611,14 +5660,8 @@ function BrandLikesPanel() {
 
   // 증가를 아직 못 구한 상품(그 기간에 찍힌 날이 하루뿐인 상품)은 맨 뒤로 보낸다.
   // 0으로 쳐서 섞으면 "증가가 0인 상품"과 구별이 안 된다.
-  // 올린 차례(ns)는 0이 가장 최근이다. 못 받은 상품은 맨 뒤로 보낸다 -
-  // 0으로 쳐서 섞으면 "오늘 올린 것"과 구별이 안 된다.
-  const key = (it) =>
-    sort === "likes" ? -it.likes
-      : sort === "new" ? it.likes
-        : sort === "recent" ? (typeof it.ns === "number" ? it.ns : Infinity)
-          : (it.w ? -it.w.inc : Infinity);
-  const sorted = [...picked].sort((a, b) => key(a) - key(b));
+  // 올린 차례(ns)도 마찬가지로 못 받은 상품은 맨 뒤(LIKE_SORTS의 val 참고).
+  const sorted = blendSort(picked, sortKeys);
   const shown = more ? sorted : sorted.slice(0, 48);
 
   const sum = (f) => picked.reduce((a, b) => a + (f(b) || 0), 0);
@@ -5706,9 +5749,20 @@ function BrandLikesPanel() {
         )}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] font-bold shrink-0" style={{ color: C.mute, width: 40 }}>정렬</span>
-          {LIKE_SORTS.map((x) => (
-            <button key={x.key} onClick={() => setSort(x.key)} className="px-3 py-1.5 rounded-full text-xs font-bold transition" style={pill(sort === x.key)}>{x.label}</button>
-          ))}
+          {LIKE_SORTS.map((x) => {
+            const at = sortKeys.indexOf(x.key);
+            return (
+              <button key={x.key} onClick={() => toggleSort(x.key)}
+                className="px-3 py-1.5 rounded-full text-xs font-bold transition" style={pill(at !== -1)}>
+                {sortKeys.length > 1 && at !== -1 ? (at + 1) + ". " : ""}{x.label}
+              </button>
+            );
+          })}
+          <span className="text-[11px]" style={{ color: C.mute }}>
+            {sortKeys.length > 1
+              ? `${sortKeys.length}개를 등수 평균으로 섞는 중 · 다시 누르면 빠져요`
+              : "여러 개를 눌러 섞을 수 있어요"}
+          </span>
         </div>
       </div>
 
@@ -5734,7 +5788,7 @@ function BrandLikesPanel() {
                 : it.w.inc > 0 ? { text: "+" + it.w.inc.toLocaleString(), bg: "#DCFCE7", fg: "#1E8E5A" }
                   : it.w.inc < 0 ? { text: it.w.inc.toLocaleString(), bg: "#FEE2E2", fg: C.signal }
                     : { text: "0", bg: C.paper, fg: C.mute },
-              sub: sort === "recent"
+              sub: sortKeys.includes("recent")
                 ? `${it.ud || "올린 날 모름"}${it.w ? ` · ${pLabel} ${it.w.inc > 0 ? "+" : ""}${it.w.inc.toLocaleString()}개` : ""}`
                 : !it.w
                   ? `리뷰 ${it.rv}개 · 이 기간엔 잰 날이 하루뿐`
@@ -5763,6 +5817,9 @@ function BrandLikesPanel() {
         고른 기간이 수집 기간보다 길면 수집 시작일({data.from})부터 셉니다.
         "최근 업로드 순"은 무신사가 신상품순으로 매겨준 차례를 그대로 쓰고, 날짜는 상품 사진을
         올린 날입니다 — 등록일을 알려주는 칸이 따로 없어서요.
+        정렬은 <b>여러 개를 같이 누를 수</b> 있습니다. 그러면 기준마다 등수를 매겨 더한 값으로 줄을 세워요 —
+        한쪽만 1등인 상품보다 <b>양쪽 다 괜찮은 상품</b>이 먼저 보입니다. 숫자를 그냥 더하지 않는 건
+        좋아요(수십만)와 기간 증가(몇 개)의 단위가 너무 달라서, 더하면 큰 쪽이 결과를 다 먹기 때문입니다.
         {data.dailyKeep && (
           <> 최근 {data.dailyKeep}일은 날마다, 그보다 오래된 구간은 이레에 한 번만 저장합니다 —
           반년·1년 증가는 시작점이 며칠 어긋나도 숫자가 거의 안 변하고, 파일이 몇 배로 가벼워지니까요.
