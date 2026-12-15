@@ -97,6 +97,13 @@ jobs:
         if: steps.guard.outputs.skip != 'true'
         run: node scrape_brand_catalog.js
 
+      # 브랜드 스냅. 좋아요·랭킹이 시장의 대답이라면 스냅은 우리가 쏟은 품이라,
+      # 나란히 놓아야 "안 민 건지, 밀었는데 안 먹힌 건지"가 갈린다.
+      # 59장짜리라 요청 한 번이면 끝난다.
+      - name: Collect brand snap
+        if: steps.guard.outputs.skip != 'true'
+        run: node scrape_snap.js
+
       # 좋아요는 "사고는 싶은데 아직 안 산" 사람까지 세서 랭킹보다 먼저 움직인다.
       # 지난 기록은 남의 서버에 없으니 날마다 찍어 쌓는 수밖에 없다.
       # 하루에 여러 번 돌아도 그날 파일 한 장을 덮어쓰므로 마지막 값이 남는다.

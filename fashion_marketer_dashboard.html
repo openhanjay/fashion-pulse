@@ -4113,6 +4113,14 @@ function thumbUrl(id, packed) {
   return v.startsWith("http") ? v : "https://image.msscdn.net/images/" + v;
 }
 
+/* 스냅 썸네일은 상품 사진과 앞머리가 다르다(thumbnails/snap/… vs images/goods_img/…).
+   그래서 thumbUrl을 같이 쓸 수 없다. */
+function snapThumbUrl(packed) {
+  if (!packed) return null;
+  const v = String(packed);
+  return v.startsWith("http") ? v : "https://image.msscdn.net/" + v;
+}
+
 /*
  * 적는 숫자는 데이터조회의 월/주 평균 등수 그대로다 - 그 기간의 모든 스냅샷에서
  * 그 상품의 순위를 평균 낸 값("전체 평균 5.8등"). 다시 줄 세운 자리(23위)가
@@ -5362,7 +5370,7 @@ function daysAgoText(d) {
 
 /* 카드를 누르면 뜨는 창. 바로 무신사로 보내지 않는다 - 대부분은 "이게 요즘 뜨나"가
    궁금한 것이지 상품 페이지를 보려는 게 아니다. 그래서 그래프를 먼저 권한다. */
-function LikePickModal({ item, onClose }) {
+function LikePickModal({ item, snap, onClose }) {
   const [mode, setMode] = useState("menu");
   useEffect(() => { setMode("menu"); }, [item && item.id]);
   if (!item) return null;
@@ -5380,8 +5388,15 @@ function LikePickModal({ item, onClose }) {
     background: on ? C.ink : C.white, color: on ? C.white : C.ink,
     border: `1px solid ${on ? C.ink : C.line}`,
   });
+  /* 스냅은 "우리가 몇 번이나 내보냈나"다. 좋아요·랭킹이 시장의 대답이라면 이건 우리가 쏟은 품이라,
+     둘을 나란히 놓아야 "안 민 건지, 밀었는데 안 먹힌 건지"가 갈린다.
+     0장도 뜻이 있으므로 칸을 비우지 않고 "0장"이라고 적는다. */
+  const snapCount = snap && snap.n ? snap.n : 0;
+  const snapList = (snap && snap.snaps) || [];
+
   const stat = [
     ["올린 날", item.ud ? item.ud + daysAgoText(item.ud) : "모름"],
+    ["스냅", snapCount + "장"],
     ["지금 좋아요", last ? last.c.toLocaleString() + "개" : "–"],
     ["잰 기간", span > 0 ? `${span}일 (${first.d} ~ ${last.d})` : `${first ? first.d : "–"} 하루`],
     ["그동안 증가", inc === null || span === 0 ? "–" : (inc >= 0 ? "+" : "") + inc.toLocaleString() + "개"],
@@ -5437,6 +5452,33 @@ function LikePickModal({ item, onClose }) {
               <div className="rounded-xl p-4" style={{ background: C.white, border: `1px solid ${C.line}` }}>
                 <LikeChart series={series} />
               </div>
+              <div className="rounded-xl p-4" style={{ background: C.white, border: `1px solid ${C.line}` }}>
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <p className="text-[11px] font-semibold" style={{ color: C.mute }}>이 상품이 들어간 스냅</p>
+                  <p className="text-[15px] font-extrabold tabular-nums" style={{ color: C.ink }}>{snapCount}장</p>
+                  {snap && snap.views > 0 && (
+                    <p className="text-[11px] font-semibold tabular-nums" style={{ color: C.mute }}>· 조회 {snap.views.toLocaleString()}회</p>
+                  )}
+                </div>
+                {snapList.length ? (
+                  <div className="flex gap-2 overflow-x-auto mt-3 pb-1">
+                    {snapList.map((sn) => (
+                      <a key={sn.id} href={`https://www.musinsa.com/snap/${sn.id}`} target="_blank" rel="noreferrer"
+                        className="shrink-0 rounded-lg overflow-hidden" style={{ width: 84, background: C.paper, border: `1px solid ${C.line}` }}>
+                        <img src={snapThumbUrl(sn.t)} alt="" style={{ width: 84, height: 100, objectFit: "cover", display: "block" }} />
+                        <div className="px-1.5 py-1">
+                          <p className="text-[10px] font-bold tabular-nums" style={{ color: C.ink }}>{sn.d.slice(2)}</p>
+                          <p className="text-[10px] tabular-nums" style={{ color: C.mute }}>조회 {sn.v.toLocaleString()}</p>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] mt-2" style={{ color: C.mute }}>
+                    아직 스냅에 안 들어간 상품입니다 — 반응이 없는 게 아니라 안 내보낸 것일 수 있어요.
+                  </p>
+                )}
+              </div>
               {(best || worst) && (
                 <div className="rounded-xl p-4 flex flex-wrap gap-x-10 gap-y-3" style={{ background: C.white, border: `1px solid ${C.line}` }}>
                   {best && (
@@ -5461,6 +5503,8 @@ function LikePickModal({ item, onClose }) {
                 위 그림의 바닥은 0이 아니라 이 기간 최솟값입니다 — 2만 개에서 2만 300개로 가는 변화를
                 0부터 그리면 직선으로 보여서요. 아래 막대는 하루 사이 늘어난 수이고, 줄어든 날은
                 깎지 않고 아래로 그립니다. 수집이 빠진 날이 있으면 그 사이 날수로 나눠 하루치로 환산합니다.
+                스냅은 무신사 브랜드 스냅에 이 상품이 태그된 장수입니다. 한 장에 여러 상품이 걸리면
+                그 상품 모두에 한 장씩 셉니다. 날짜는 스냅을 올린 날이고, 조회수는 스냅 전체 조회수입니다.
               </p>
             </div>
           )}
@@ -5608,6 +5652,8 @@ function BrandLikesPanel() {
   const [cTo, setCTo] = useRouteQuery("to", "");
   const [more, setMore] = useState(false);
   const [picked2, setPicked2] = useState(null);
+  // 스냅은 9KB뿐이라 화면 들어올 때 같이 받아둔다. 없으면 장수만 안 보이고 나머지는 그대로 돈다.
+  const [snapAll, setSnapAll] = useState(null);
   const sortKeys = parseSorts(sort);
 
   /* 누른 걸 넣고 뺀다. 넣는 차례가 곧 1·2·3번이다.
@@ -5628,6 +5674,10 @@ function BrandLikesPanel() {
       .then((r) => (r.ok ? r.json() : null))
       .then(setData)
       .catch(() => setData(null));
+    fetch(`data/brand_snap.json?t=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setSnapAll)
+      .catch(() => setSnapAll(null));
   }, []);
 
   if (data === undefined) {
@@ -5800,7 +5850,9 @@ function BrandLikesPanel() {
         ))}
       </div>
 
-      <LikePickModal item={picked2} onClose={() => setPicked2(null)} />
+      <LikePickModal item={picked2}
+        snap={(picked2 && snapAll && snapAll[data.brand] && snapAll[data.brand].items[picked2.id]) || null}
+        onClose={() => setPicked2(null)} />
 
       {sorted.length > shown.length && (
         <button onClick={() => setMore(true)} className="rounded-2xl py-3 text-[13px] font-bold transition"
