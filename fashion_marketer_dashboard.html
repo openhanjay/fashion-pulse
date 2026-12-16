@@ -151,7 +151,7 @@ const likesOf = (id) => {
   return typeof v === "number" ? v : null;
 };
 
-/* 상품 번호가 들어오는 길이 세 가지다. 디자인 트렌드는 likeId로 직접 넘기고,
+/* 상품 번호가 들어오는 길이 세 가지다. 랭킹 분석은 likeId로 직접 넘기고,
    자사 좋아요는 id를 갖고 있고, 랭킹 스냅샷은 주소에만 번호가 있다. */
 const goodsIdOf = (item) =>
   item.likeId || item.id || (String(item.url || "").match(/products\/(\d+)/) || [])[1] || null;
@@ -179,7 +179,7 @@ function savePersistedList(key, list) {
 /* =========================================================================
    주소(해시) 라우팅
 
-   보고 있는 화면이 주소에 적혀야 한다. 그래야 "디자인 트렌드 모자 카드 좀 봐"를
+   보고 있는 화면이 주소에 적혀야 한다. 그래야 "랭킹 분석 모자 카드 좀 봐"를
    링크 하나로 던지고, 새로고침해도 그 자리에 있고, 뒤로가기가 되고,
    메뉴를 새 탭으로 열 수 있다.
 
@@ -3661,13 +3661,13 @@ function InstagramMonitoringPanel() {
   );
 }
 
-const NAV_ITEMS = [{ key: "musinsa", label: "무신사", icon: Tag }, { key: "cm29", label: "29CM", icon: ShoppingBag }, { key: "instagram", label: "인스타그램", icon: Camera }, { key: "brand", label: "브랜드 진단", icon: Sparkles }, { key: "design", label: "디자인 트렌드", icon: TrendingUp }, { key: "likes", label: "자사 좋아요", icon: Heart }];
+const NAV_ITEMS = [{ key: "musinsa", label: "무신사", icon: Tag }, { key: "cm29", label: "29CM", icon: ShoppingBag }, { key: "instagram", label: "인스타그램", icon: Camera }, { key: "brand", label: "브랜드 진단", icon: Sparkles }, { key: "design", label: "랭킹 분석", icon: TrendingUp }, { key: "likes", label: "자사 좋아요", icon: Heart }];
 const PAGE_META = {
   musinsa: { title: "무신사", subtitle: "실시간 랭킹 트렌드 & 키워드 검색량" },
   cm29: { title: "29CM", subtitle: "실시간 랭킹 트렌드 & 키워드 검색량" },
   instagram: { title: "인스타그램", subtitle: "경쟁사 브랜드 마케팅 모니터링" },
   brand: { title: "브랜드 진단", subtitle: "자사 상품 전체 vs 무신사 랭킹 상위권" },
-  design: { title: "디자인 트렌드", subtitle: "품목별 아트웍 유무와 가격대 · 다음 시즌 기획 참고용" },
+  design: { title: "랭킹 분석", subtitle: "품목별 아트웍 유무와 가격대 · 다음 시즌 기획 참고용" },
   likes: { title: "자사 좋아요", subtitle: "비바라비다 상품별 좋아요와 고른 기간의 증가" },
 };
 
@@ -5099,7 +5099,7 @@ function SteadyPanel() {
   );
 }
 
-/* 디자인 트렌드는 기획에 바로 쓰는 질문 네 가지만 남긴다.
+/* 랭킹 분석은 기획에 바로 쓰는 질문 네 가지만 남긴다.
    - 품목 × 아트웍: 이 품목에 아트웍을 넣으면 얼마에 놓아야 하나. (기본 화면)
    - 품목 등락: 어떤 품목이 언제부터 빠지기 시작했고 어떤 게 올라왔는지.
    - 품목 상세: 품목 하나의 소재·충전재·브랜드까지 파고든다.
