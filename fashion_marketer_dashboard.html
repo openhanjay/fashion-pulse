@@ -592,7 +592,15 @@ function formatDotDate(d) {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/* onConfirmRange가 주어지면 각 주(일~토) 행 끝에 "주 평균" 버튼을, 요일 머리글 줄의 같은 칸에
+/* 한 주는 금요일에 시작한다(금~목). 신상이 금요일에 깔리니 금요일부터 목요일까지가
+   한 벌의 주기다 - 일~토로 끊으면 같은 신상이 두 주에 걸쳐 반씩 나뉜다.
+   달력도 금요일 칸부터 그린다. 그래야 한 줄이 곧 한 주이고, 줄 끝의 "주 평균" 버튼이
+   그 줄 그대로를 뜻한다. 일요일 시작으로 두면 버튼이 줄을 가로지른다. */
+const WEEK_START_DOW = 5; // 0=일 … 5=금
+/* 어떤 요일이 그 주의 몇 번째 칸인가 (금=0, 토=1, … 목=6) */
+const weekIdx = (dow) => (dow - WEEK_START_DOW + 7) % 7;
+
+/* onConfirmRange가 주어지면 각 주(금~목) 행 끝에 "주 평균" 버튼을, 요일 머리글 줄의 같은 칸에
    "월 평균" 버튼을 붙여서 { kind: "week" | "month", start } 형태로 넘겨준다(평균 계산은 받는
    쪽인 RangeAverageModal이 담당). 수집 데이터가 하나도 없는 주/달은 버튼이 비활성화된다. */
 function MiniCalendar({ selected, onSelect, availableDates, onConfirmRange }) {
@@ -606,7 +614,7 @@ function MiniCalendar({ selected, onSelect, availableDates, onConfirmRange }) {
   }, [selected]);
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
-  const firstWeekday = new Date(year, month, 1).getDay();
+  const firstWeekday = weekIdx(new Date(year, month, 1).getDay());
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const cells = [];
   for (let i = 0; i < firstWeekday; i++) cells.push(null);
@@ -635,7 +643,7 @@ function MiniCalendar({ selected, onSelect, availableDates, onConfirmRange }) {
       </div>
       <div className="flex items-center gap-1 mb-1">
         <div className="grid grid-cols-7 gap-y-1 text-center flex-1">
-          {["일","월","화","수","목","금","토"].map((w) => (<span key={w} className="text-[11px] font-semibold" style={{ color: C.mute }}>{w}</span>))}
+          {["금","토","일","월","화","수","목"].map((w) => (<span key={w} className="text-[11px] font-semibold" style={{ color: C.mute }}>{w}</span>))}
         </div>
         {!!onConfirmRange && (
           <button
@@ -652,7 +660,7 @@ function MiniCalendar({ selected, onSelect, availableDates, onConfirmRange }) {
           let weekStart = null, weekHasData = false;
           if (firstDayIdx !== -1) {
             const anchor = new Date(year, month, week[firstDayIdx]);
-            weekStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - anchor.getDay());
+            weekStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - weekIdx(anchor.getDay()));
             const weekDateKeys = Array.from({ length: 7 }, (_, i) => formatDateKey(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i)));
             weekHasData = isLive && weekDateKeys.some((k) => availableDates.includes(k));
           }
@@ -695,7 +703,7 @@ function MiniCalendar({ selected, onSelect, availableDates, onConfirmRange }) {
 }
 
 /* 평균 팝업이 다루는 기간 서술자: { kind: "week" | "month", start: Date }.
-   week은 start(일요일)부터 7일, month는 start가 속한 달의 1일~말일을 평균 구간으로 본다. kind에
+   week은 start(금요일)부터 7일(금~목), month는 start가 속한 달의 1일~말일을 평균 구간으로 본다. kind에
    따라 달라지는 건 "어느 날짜들을 평균 낼지 / 헤더에 뭐라고 쓸지 / 직전 기간이 언제인지"뿐이고,
    평균 계산 로직 자체는 주/월이 완전히 동일하다. */
 function rangeDateKeys(range) {
@@ -1367,7 +1375,7 @@ function CompetitorInsightBox({ insights, rangeText, onOpenBrand }) {
   );
 }
 
-/* MiniCalendar의 "주 평균" / "월 평균" 버튼을 눌렀을 때 뜨는 팝업. 그 기간(주면 일~토, 월이면 1일~말일)에
+/* MiniCalendar의 "주 평균" / "월 평균" 버튼을 눌렀을 때 뜨는 팝업. 그 기간(주면 금~목, 월이면 1일~말일)에
    실제 수집 데이터가 있던 날들의 모든 시각 스냅샷을 모아 평균 낸 TOP150 랭킹(+검색어 TOP100)을,
    카테고리 탭으로 나눠 보여준다. 팝업 안에서 지난주/다음주(월이면 지난달/다음달) 버튼으로 계속
    이동할 수 있고, 그 직전 기간(마찬가지로 평균)과 비교한 순위 변동(delta)도 함께 계산해서 표시한다
