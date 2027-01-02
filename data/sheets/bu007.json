@@ -1,0 +1,591 @@
+[
+ {
+  "no": 1,
+  "id": "6331970",
+  "name": "G STANDARD ZIP-UP HOODIE (NAVY)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 2,
+  "id": "6332860",
+  "name": "CEC LABEL ZIP-UP HOODIE (SKY BLUE)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 3,
+  "id": "6336714",
+  "name": "윙 후디 그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 4,
+  "id": "6338803",
+  "name": "CEC LABEL ZIP-UP HOODIE (LEMON)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 5,
+  "id": "6349909",
+  "name": "Block Zip Up Hoodie Ivory",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 6,
+  "id": "6362232",
+  "failed": true
+ },
+ {
+  "no": 7,
+  "id": "6364884",
+  "name": "Easy Waffle Zip Hoodie_Light Melange",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 8,
+  "id": "6369066",
+  "name": "Low Logo Hooded Zip-Up - Black",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 9,
+  "id": "6369074",
+  "name": "Low Logo Hooded Zip-Up - Blue",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 10,
+  "id": "6388355",
+  "name": "[LUCY] 후드 집업(BLACK)_SPMZG37U03",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 11,
+  "id": "6409915",
+  "name": "슬랍 핑거 홀 크롭 후드 집업 [차콜]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 12,
+  "id": "6426499",
+  "name": "피그먼트 4선 트랙 크롭 반팔 집업 후드 블랙",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 13,
+  "id": "6426535",
+  "name": "피그먼트 4선 트랙 크롭 반팔 집업 후드 그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 14,
+  "id": "6426766",
+  "name": "Signature Logo Summer Hoodie Zip-Up_CTO156(Light Purple)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 15,
+  "id": "6444196",
+  "name": "BETTY BOOP DREAMY RIBBON HOODIE ZIP UP GREY",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 16,
+  "id": "6444197",
+  "name": "BETTY BOOP DREAMY RIBBON HOODIE ZIP UP WHITE",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 17,
+  "id": "6472780",
+  "name": "커브드 로고 슬리브리스 후드 집업 - 레오파드 멜란지",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 18,
+  "id": "6509652",
+  "name": "데빌 후드 블랙",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 19,
+  "id": "6530471",
+  "name": "수브니어 후드집업 샌드베이지",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 20,
+  "id": "6530494",
+  "name": "수브니어 후드집업 파우더 블루",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 21,
+  "id": "6544544",
+  "name": "Convex Zip-Up Hoodie Charcoal",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 22,
+  "id": "6545211",
+  "name": "Dizzy Fleece Half Zip-Up Hoodie Melange Gray",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 23,
+  "id": "6561663",
+  "name": "플리츠 후디드 집업 [블랙]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 24,
+  "id": "6592247",
+  "name": "APPLIQUE LOGO HALF SLEEVE HOODED ZIP UP GREY",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 25,
+  "id": "6595928",
+  "name": "나폴레옹 토글 후드 집업_그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 26,
+  "id": "6595934",
+  "failed": true
+ },
+ {
+  "no": 27,
+  "id": "6605217",
+  "name": "우먼즈 스터드 후디드 스웨트 집업 [블랙]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 28,
+  "id": "6661184",
+  "name": "[시티 레저] 우먼즈 그리드 폴라 플리스 바라클라바 후디드 집업 [라이트 그레이]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 29,
+  "id": "6662523",
+  "name": "Single Wave Hood Zip-Up-Charcoal",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 30,
+  "id": "6664206",
+  "failed": true
+ },
+ {
+  "no": 31,
+  "id": "6675218",
+  "name": "핸드 드로우 풋볼 샤크 릴렉스드 핏 풀 집 후드(M) BLACK",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 32,
+  "id": "6675219",
+  "name": "핸드 드로우 풋볼 샤크 릴렉스드 핏 풀 집 후드(M) WHITE",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 33,
+  "id": "6679092",
+  "name": "LIGHTWEIGHT LOOSE HOODIE ZIP-UP LIME",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 34,
+  "id": "6689439",
+  "name": "9un 9un 9un HOODED ZIP UP (CAMO BEIGE)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 35,
+  "id": "6695701",
+  "name": "Molly V-neck hoodie - Loose ver.",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 36,
+  "id": "6707980",
+  "name": "더 퍼스트 팬_집업 _01 다크그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 37,
+  "id": "6707981",
+  "name": "더 퍼스트 팬_집업 _02 다크그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 38,
+  "id": "6707982",
+  "name": "더 퍼스트 팬_집업 _03 다크그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 39,
+  "id": "6719683",
+  "name": "기모 후디드 스웨트 집업 [멜란지 라이트 그레이]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 40,
+  "id": "6726643",
+  "name": "GATHERED VOLUME HOODED JACKET SAND",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 41,
+  "id": "6736327",
+  "failed": true
+ },
+ {
+  "no": 42,
+  "id": "6736328",
+  "name": "[빅토리아 울] 리브드 후디드 니트 집업 [멜란지 라이트 그레이]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 43,
+  "id": "6736329",
+  "name": "[빅토리아 울] 리브드 후디드 니트 집업 [미디엄 그레이]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 44,
+  "id": "6754620",
+  "name": "[오헤시오 컬래버] 후디드 스웨트 집업 [멜란지 그레이]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 45,
+  "id": "6754623",
+  "name": "[오헤시오 컬래버] 후디드 스웨트 집업 [플럼]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 46,
+  "id": "6777739",
+  "name": "[SSG랜더스 컬래버] 피그먼트 다이드 후디드 스웨트 집업 [차콜 그레이]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 47,
+  "id": "6779356",
+  "name": "ROLLING STONES DOODLE STAR HOODIE ZIP UP",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 48,
+  "id": "6787193",
+  "name": "[MEN] 83 MED HISTORTIE 후드 집업 BK7981 (4COLOR)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 49,
+  "id": "6790199",
+  "name": "Downtown Over Hoodie Zip-up (Burgundy)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 50,
+  "id": "6794273",
+  "name": "닉켈 동키 나그랑 후드집업",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 51,
+  "id": "6799711",
+  "failed": true
+ },
+ {
+  "no": 52,
+  "id": "6799712",
+  "failed": true
+ },
+ {
+  "no": 53,
+  "id": "6799732",
+  "failed": true
+ },
+ {
+  "no": 54,
+  "id": "6806873",
+  "name": "코튼 블렌디드 후드집업_블랙",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 55,
+  "id": "6806926",
+  "name": "코튼 블렌디드 후드집업_멜란지그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 56,
+  "id": "6855054",
+  "failed": true
+ },
+ {
+  "no": 57,
+  "id": "6855058",
+  "failed": true
+ },
+ {
+  "no": 58,
+  "id": "6855061",
+  "failed": true
+ },
+ {
+  "no": 59,
+  "id": "6869879",
+  "name": "어드벤처 소프트 후디드 집업 (네이비)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 60,
+  "id": "6869881",
+  "name": "어드벤처 소프트 후디드 집업 (차콜)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 61,
+  "id": "6878616",
+  "name": "AMOU Horse Hoodie Zip-up GRAY",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 62,
+  "id": "6880014",
+  "name": "Starburst Zip-Up Hoodie (Navy)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 63,
+  "id": "6880023",
+  "name": "Starburst Zip-Up Hoodie (Black)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 64,
+  "id": "6880040",
+  "name": "Napoleon Corded Zip-Up Hoodie (Teal)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 65,
+  "id": "6880046",
+  "name": "Napoleon Corded Zip-Up Hoodie (Black)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 66,
+  "id": "6880680",
+  "name": "[MUT lab] 아카이브 집업 후디 멜란지 그레이",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 67,
+  "id": "6885264",
+  "name": "심볼 포인트 후드 집업(with 롱슬리브)-차콜",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 68,
+  "id": "6887357",
+  "name": "리버풀 FC 스페이서 팀가이스트 26 트랙탑 - 오르빗그레이 / KX7708",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 69,
+  "id": "6890036",
+  "name": "스튜디오 플리스 라이트웨이트 오버사이즈 풀집 후디 W - 토탈 블랙:세일 / IM8109-001",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 70,
+  "id": "6890595",
+  "name": "나그랑 아일렛 오버핏 후드집업 아이보리",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 71,
+  "id": "6896379",
+  "name": "닉켈 26 크로스 플로랄 후드집업",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 72,
+  "id": "6901577",
+  "name": "스타 리벳 절개라인 후드집업  아이보리",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 73,
+  "id": "6907639",
+  "failed": true
+ },
+ {
+  "no": 74,
+  "id": "6912863",
+  "name": "크로스 스톤 오버핏 후드집업 블랙",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 75,
+  "id": "6933663",
+  "name": "타로 02 와플 집업 후디 블랙",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 76,
+  "id": "6933792",
+  "name": "타로 02 와플 집업 후디 화이트",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 77,
+  "id": "6934138",
+  "name": "프린티드 와플 집업 후디 아이보리",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 78,
+  "id": "6955655",
+  "name": "MIXED WAFFLE APPLIQUE LOGO ZIP UP IN GREY",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 79,
+  "id": "6955680",
+  "name": "WAFFLE TEXTURE HOODY KNIT ZIP UP IN KHAKI",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 80,
+  "id": "6955682",
+  "name": "WAFFLE TEXTURE HOODY KNIT ZIP UP IN CHARCOAL",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 81,
+  "id": "6964959",
+  "name": "스텝 온 스타 후드 집업 사파이어 블루",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 82,
+  "id": "6967423",
+  "name": "나폴레옹 후드집업_MIWJMG989C",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 83,
+  "id": "6967983",
+  "name": "덕 캔버스 후디 재킷 Moss Green",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 84,
+  "id": "6968033",
+  "name": "베이직 세미 크롭 집업 후디 Black",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 85,
+  "id": "6970397",
+  "name": "RL CROSS COLORSTONE HOOD ZIP UP(PINK)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 86,
+  "id": "6970450",
+  "name": "RL CROWN HOOD ZIP UP(BLACK)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 87,
+  "id": "6970619",
+  "name": "RL HORSE 910 KNIT ZIP UP(IVORY)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 88,
+  "id": "6970621",
+  "name": "RL HORSE 910 KNIT ZIP UP(BLACK)",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 89,
+  "id": "6979530",
+  "name": "129 로고 패치 후드 집업 차콜",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 90,
+  "id": "6979608",
+  "name": "[크롭] 라이트 후드 집업_퍼플 [레이어드티 선택]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 91,
+  "id": "6979610",
+  "name": "[크롭] 라이트 후드 집업_네이비 [레이어드티 선택]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 92,
+  "id": "6979612",
+  "name": "[크롭] 라이트 후드 집업_차콜 [레이어드티 선택]",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 93,
+  "id": "6989098",
+  "name": "NINJA ZIP HOODIE BLACK",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 94,
+  "id": "6996797",
+  "name": "[MUSINSA x PUMA] T7 풀 집 후디드 재킷 - 푸마 블랙 / 640538-01",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 95,
+  "id": "6996798",
+  "name": "[MUSINSA x PUMA] T7 풀 집 후디드 재킷 - 쿨 라이트 그레이 / 640538-09",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 96,
+  "id": "6998536",
+  "name": "[X gemgem paradis] IRA zip-up hoodie / black",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 97,
+  "id": "6999832",
+  "name": "[프렌치테리] 2-WAY 후드 집업 (기모)_SPMZG4TC01",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 98,
+  "id": "7002740",
+  "name": "Napoleon Applique Pigment Hood Zip Up - Red",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 99,
+  "id": "7002741",
+  "name": "Napoleon Applique Pigment Hood Zip Up - Charcoal",
+  "cat2": "후드 집업"
+ },
+ {
+  "no": 100,
+  "id": "7003256",
+  "name": "에센셜 CP 백컷 세미크롭 후드 집업_3color",
+  "cat2": "후드 집업"
+ }
+]
